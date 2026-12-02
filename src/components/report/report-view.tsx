@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Report } from "@/lib/seo/types";
 import { Audit } from "./audit";
 import { Competitors } from "./competitors";
+import { DomainOverview } from "./domain-overview";
 import { History } from "./history";
 import { Keywords } from "./keywords";
 import { Overview } from "./overview";
@@ -13,6 +14,7 @@ import { Speed } from "./speed";
 
 const TABS = [
   { id: "visao", label: "Visão geral" },
+  { id: "dominio", label: "Domínio e IA" },
   { id: "auditoria", label: "Auditoria" },
   { id: "paginas", label: "Páginas" },
   { id: "palavras", label: "Palavras-chave" },
@@ -63,6 +65,7 @@ export function ReportView({ report, onOpen }: { report: Report; onOpen: (url: s
       </div>
 
       {panel("visao", "Visão geral", <Overview report={report} goTo={goTo} />)}
+      {panel("dominio", "Domínio e visibilidade em IA", <DomainOverview report={report} goTo={goTo} />)}
       {panel("auditoria", "Auditoria completa", <Audit report={report} />)}
       {panel("paginas", "Páginas", <PagesTable report={report} />)}
       {panel("palavras", "Palavras-chave e conteúdo", <Keywords report={report} />)}

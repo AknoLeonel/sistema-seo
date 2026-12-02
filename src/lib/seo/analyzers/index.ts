@@ -3,6 +3,7 @@ import { conteudo } from "./conteudo";
 import { conversao } from "./conversao";
 import { dadosEstruturados } from "./dados-estruturados";
 import { hospedagem } from "./hospedagem";
+import { ia } from "./ia";
 import { idioma } from "./idioma";
 import { imagens } from "./imagens";
 import { links } from "./links";
@@ -43,6 +44,8 @@ export const analyzers: Analyzer[] = [
   qualidadeConteudo,
   // Offpage / SERP Domination
   presenca,
+  // SEO para IA
+  ia,
   // Gestão de tráfego
   conversao,
 ];

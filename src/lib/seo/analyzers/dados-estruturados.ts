@@ -1,6 +1,6 @@
 import type { Analyzer, Check } from "../types";
 
-function collectTypes(node: unknown, out: Set<string>) {
+export function collectTypes(node: unknown, out: Set<string>) {
   if (Array.isArray(node)) return node.forEach((n) => collectTypes(n, out));
   if (node && typeof node === "object") {
     const obj = node as Record<string, unknown>;
@@ -11,7 +11,7 @@ function collectTypes(node: unknown, out: Set<string>) {
   }
 }
 
-const BUSINESS_TYPES = /Organization|LocalBusiness|Store|Restaurant|AutoRepair|Dentist|MedicalBusiness|ProfessionalService|LegalService|HomeAndConstructionBusiness|Corporation/i;
+export const BUSINESS_TYPES = /Organization|LocalBusiness|Store|Restaurant|AutoRepair|AutoDealer|Dentist|Physician|MedicalBusiness|MedicalClinic|HealthClub|ProfessionalService|LegalService|Attorney|AccountingService|HomeAndConstructionBusiness|RealEstateAgent|TravelAgency|EducationalOrganization|FoodEstablishment|LodgingBusiness|Corporation/i;
 
 export const dadosEstruturados: Analyzer = {
   id: "dados-estruturados",

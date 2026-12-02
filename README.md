@@ -41,6 +41,9 @@ Abra http://localhost:3000 (ou a porta indicada no terminal).
 
 | Variável | Obrigatória | Para quê |
 |---|---|---|
+| `OPENPAGERANK_API_KEY` | Opcional (grátis) | Nota de autoridade do domínio na aba Domínio e IA. Cadastro em openpagerank.com. |
+| `DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD` | Opcional (pago) | Tráfego orgânico/pago, palavras-chave, posições, concorrentes e backlinks (como a Visão geral do domínio do SEMrush). |
+| `APP_ACCESS_KEY` | Obrigatória se usar DataForSEO | Senha digitada na aba Domínio e IA para liberar as consultas pagas. Impede que outras pessoas gastem seus créditos. |
 | `PAGESPEED_API_KEY` | Recomendada | Aba Velocidade. Sem chave o Google bloqueia rápido. Gratuita: Google Cloud Console → APIs e serviços → ativar "PageSpeed Insights API" → Credenciais → Criar chave de API. |
 
 ## Arquitetura

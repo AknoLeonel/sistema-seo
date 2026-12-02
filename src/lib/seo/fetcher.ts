@@ -304,22 +304,28 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
     r && r.status === 200 && !/<html/i.test(r.text.slice(0, 500)) ? r.text : null,
   );
 
+  const llmsPromise = fetchText(`${finalUrl.origin}/llms.txt`, 6000).then((r) =>
+    r && r.status === 200 && !/<html|<!doctype/i.test(r.text.slice(0, 500)) && r.text.trim().length > 20 ? r.text.slice(0, 20000) : null,
+  );
+
   if (mode === "lite") {
-    const robotsTxt = await robotsPromise;
+    const [robotsTxt, llmsTxt] = await Promise.all([robotsPromise, llmsPromise]);
     const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt, deadline);
     return {
       httpsError,
+      llmsTxt,
       mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $,
       responseTimeMs, redirectChain, robotsTxt, sitemap, pages: [home], variants: [], notFound: null, tls: null, linkStatuses: [], feed: null,
     };
   }
 
-  const [robotsTxt, variants, notFound, tlsInfo, feed] = await Promise.all([
+  const [robotsTxt, variants, notFound, tlsInfo, feed, llmsTxt] = await Promise.all([
     robotsPromise,
     checkVariants(finalUrl.hostname, finalUrl.pathname),
     probeNotFound(finalUrl.origin),
     finalUrl.protocol === "https:" ? getTls(finalUrl.hostname) : Promise.resolve(null),
     readFeed($, finalUrl.toString()),
+    llmsPromise,
   ]);
   const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt, deadline);
 
@@ -375,6 +381,7 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
 
   return {
     httpsError,
+    llmsTxt,
     mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $, responseTimeMs,
     redirectChain, robotsTxt, sitemap, pages, variants, notFound, tls: tlsInfo, linkStatuses, feed,
   };

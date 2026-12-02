@@ -3,7 +3,7 @@
 import type { CheckStatus, Report } from "@/lib/seo/types";
 import { Bar, Card, Gauge, STATUS_STYLE, scoreColor } from "../ui";
 
-export const MODULE_ORDER = ["Setup", "Onpage", "Conteúdo", "Offpage", "Gestão de Tráfego"];
+export const MODULE_ORDER = ["Setup", "Onpage", "Conteúdo", "Offpage", "SEO para IA", "Gestão de Tráfego"];
 
 export function moduleScores(report: Report) {
   return MODULE_ORDER.map((m) => {
@@ -54,7 +54,7 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
       </div>
 
       {/* Notas por módulo do curso */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {moduleScores(report).map((m) => (
           <div key={m.module} className={`rounded-2xl p-4 shadow-sm ${scoreColor(m.score).bg}`}>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-navy/50">Módulo</div>

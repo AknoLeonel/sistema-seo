@@ -129,6 +129,8 @@ export interface AnalysisContext {
   feed: FeedInfo | null;
   /** Erro ao tentar HTTPS quando a análise caiu para http (ex.: certificado inválido) */
   httpsError: string | null;
+  /** Conteúdo de /llms.txt (guia do site para IAs), se existir */
+  llmsTxt: string | null;
 }
 
 /**
