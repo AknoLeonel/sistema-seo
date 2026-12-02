@@ -1,18 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { saveToHistory } from "@/lib/history";
 import type { Report } from "@/lib/seo/types";
-import { ReportView } from "@/components/report-view";
+import { ReportView } from "@/components/report/report-view";
+
+const STEPS = [
+  "Baixando a página inicial…",
+  "Lendo robots.txt e sitemap…",
+  "Testando versões do domínio, SSL e página 404…",
+  "Rastreando páginas internas…",
+  "Verificando links quebrados…",
+  "Montando o relatório…",
+];
 
 export default function Home() {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!url.trim()) return;
+  useEffect(() => {
+    if (!loading) return;
+    setStep(0);
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 2500);
+    return () => clearInterval(t);
+  }, [loading]);
+
+  async function analyze(target: string) {
+    if (!target.trim()) return;
     setLoading(true);
     setError(null);
     setReport(null);
@@ -20,11 +37,12 @@ export default function Home() {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url: target }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ error: "O servidor demorou demais para responder. Tente novamente." }));
       if (!res.ok) throw new Error(data.error || "Falha na análise.");
       setReport(data);
+      saveToHistory(data);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -34,18 +52,24 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 bg-white print:border-0">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4">
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-600 text-sm font-bold text-white">SEO</div>
           <div>
             <h1 className="text-lg font-semibold leading-tight">Sistema SEO</h1>
-            <p className="text-xs text-slate-500">Auditoria completa de SEO para sites de empresas</p>
+            <p className="text-xs text-slate-500">Auditoria completa de SEO e presença digital para empresas</p>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <form onSubmit={onSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            analyze(url);
+          }}
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print:hidden"
+        >
           <label htmlFor="url" className="mb-2 block text-sm font-medium text-slate-700">
             Domínio ou URL da empresa
           </label>
@@ -70,18 +94,38 @@ export default function Home() {
         </form>
 
         {loading && (
-          <div className="mt-8 flex items-center justify-center gap-3 text-slate-500">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-            Coletando página, robots.txt e sitemap…
+          <div className="mt-8 flex flex-col items-center gap-3 text-slate-500">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+            <span>{STEPS[step]}</span>
+            <span className="text-xs text-slate-400">A análise completa leva de 10 a 40 segundos.</span>
           </div>
         )}
 
-        {report && <ReportView report={report} />}
+        {report && (
+          <ReportView
+            key={report.analyzedAt}
+            report={report}
+            onOpen={(u) => {
+              setUrl(u);
+              analyze(u);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        )}
 
         {!report && !loading && (
-          <p className="mt-10 text-center text-sm text-slate-400">
-            Digite o domínio e clique em analisar para gerar o relatório.
-          </p>
+          <div className="mt-10 grid gap-4 text-sm text-slate-500 sm:grid-cols-3 print:hidden">
+            {[
+              ["Auditoria completa", "17 análises cobrindo Setup, Onpage, Conteúdo, Offpage e Gestão de Tráfego."],
+              ["Palavras-chave e concorrência", "Ideias reais do Google, calendário editorial e comparação com concorrentes."],
+              ["Plano de ação", "SWOT, prioridades, KPIs e histórico para acompanhar a evolução de cada cliente."],
+            ].map(([t, d]) => (
+              <div key={t} className="rounded-xl border border-dashed border-slate-300 p-4">
+                <div className="font-medium text-slate-700">{t}</div>
+                <p>{d}</p>
+              </div>
+            ))}
+          </div>
         )}
       </main>
     </div>

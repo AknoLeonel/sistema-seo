@@ -4,6 +4,7 @@ export const imagens: Analyzer = {
   id: "imagens",
   title: "Imagens",
   description: "Texto alternativo, formatos modernos, lazy loading e dimensões.",
+  module: "Onpage",
   run(ctx) {
     const { $ } = ctx;
     const imgs = $("img").toArray();

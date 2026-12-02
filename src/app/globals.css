@@ -9,3 +9,12 @@ body {
   background: #f6f7fb;
   color: #0f172a;
 }
+
+@media print {
+  body {
+    background: #fff;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

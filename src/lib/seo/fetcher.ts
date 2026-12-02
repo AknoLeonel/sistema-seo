@@ -1,10 +1,27 @@
 import * as cheerio from "cheerio";
-import type { AnalysisContext, RedirectHop, SitemapInfo } from "./types";
+import type { CheerioAPI } from "cheerio";
+import tls from "node:tls";
+import { errorMessage, fetchText, httpRequest, mapLimit } from "./http";
+import { normalizeHost, visibleText, wordCount } from "./text";
+import type {
+  AnalysisContext,
+  AnalysisMode,
+  FeedInfo,
+  LinkInfo,
+  LinkStatus,
+  NotFoundProbe,
+  PageData,
+  RedirectHop,
+  SitemapInfo,
+  SitemapUrl,
+  TlsInfo,
+  VariantCheck,
+} from "./types";
 
-const USER_AGENT =
-  "Mozilla/5.0 (compatible; SistemaSEO/0.1; +https://github.com/) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
-const TIMEOUT_MS = 15000;
 const MAX_REDIRECTS = 10;
+const MAX_CRAWL_PAGES = 15;
+const MAX_LINK_CHECKS = 60;
+const ASSET_RE = /\.(pdf|jpe?g|png|gif|webp|avif|svg|zip|rar|mp4|mp3|docx?|xlsx?|pptx?|css|js|ico|xml|txt)(\?|$)/i;
 
 export class FetchError extends Error {}
 
@@ -19,7 +36,7 @@ export function normalizeUrl(input: string): URL {
   } catch {
     throw new FetchError("URL inválida.");
   }
-  if (isPrivateHost(url.hostname)) {
+  if (!url.hostname.includes(".") || isPrivateHost(url.hostname)) {
     throw new FetchError("Endereços locais/privados não são permitidos.");
   }
   return url;
@@ -27,34 +44,81 @@ export function normalizeUrl(input: string): URL {
 
 function isPrivateHost(host: string): boolean {
   const h = host.toLowerCase();
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return true;
-  if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (/^(127|10|0)\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
   if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
-  if (h === "0.0.0.0" || h === "[::1]") return true;
+  if (h.startsWith("[")) return true;
   return false;
 }
 
-async function request(url: string, redirect: RequestRedirect = "manual") {
-  return fetch(url, {
-    redirect,
-    headers: {
-      "User-Agent": USER_AGENT,
-      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
-      "Accept-Encoding": "gzip, deflate, br",
-    },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    cache: "no-store",
+// ---------- Parsing de páginas ----------
+
+export function extractLinks($: CheerioAPI, pageUrl: string, siteHost: string): LinkInfo[] {
+  const out: LinkInfo[] = [];
+  $("a[href]").each((_, el) => {
+    const raw = ($(el).attr("href") || "").trim();
+    if (!raw || raw.startsWith("#") || /^(mailto|tel|javascript|whatsapp|sms|data):/i.test(raw)) return;
+    let abs: URL;
+    try {
+      abs = new URL(raw, pageUrl);
+    } catch {
+      return;
+    }
+    if (!/^https?:$/.test(abs.protocol)) return;
+    abs.hash = "";
+    const anchor = ($(el).text() || $(el).attr("aria-label") || $(el).attr("title") || $(el).find("img").attr("alt") || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    out.push({
+      href: abs.toString(),
+      anchor,
+      rel: ($(el).attr("rel") || "").toLowerCase(),
+      internal: normalizeHost(abs.hostname) === normalizeHost(siteHost),
+    });
   });
+  return out;
 }
 
-async function fetchText(url: string): Promise<{ status: number; text: string } | null> {
-  try {
-    const res = await request(url, "follow");
-    return { status: res.status, text: await res.text() };
-  } catch {
-    return null;
+export function parsePage(url: string, status: number, responseTimeMs: number, $: CheerioAPI, siteHost: string): PageData {
+  const robots = ($('meta[name="robots"]').attr("content") || "").toLowerCase();
+  const hasBreadcrumb =
+    /BreadcrumbList/.test($('script[type="application/ld+json"]').text()) ||
+    $('[itemtype*="BreadcrumbList"], nav[aria-label*="readcrumb" i], [class*="breadcrumb" i], [id*="breadcrumb" i]').length > 0;
+  const hasPagination =
+    $('link[rel="next"], link[rel="prev"], [class*="pagination" i], a[href*="/page/2"], a[href*="?page=2"], a[href*="&page=2"]').length > 0;
+  return {
+    url,
+    status,
+    responseTimeMs,
+    title: $("head title").first().text().trim() || null,
+    description: $('meta[name="description"]').attr("content")?.trim() || null,
+    h1: $("h1")
+      .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
+      .get()
+      .filter(Boolean),
+    canonical: $('link[rel="canonical"]').attr("href") || null,
+    noindex: robots.includes("noindex"),
+    wordCount: wordCount(visibleText($)),
+    lang: $("html").attr("lang") || null,
+    hasBreadcrumb,
+    hasPagination,
+    imagesWithoutAlt: $("img").filter((_, el) => $(el).attr("alt") === undefined).length,
+    links: extractLinks($, url, siteHost),
+  };
+}
+
+// ---------- Coletas auxiliares ----------
+
+function parseSitemapXml(xml: string): SitemapUrl[] {
+  const out: SitemapUrl[] = [];
+  const blocks = xml.match(/<(url|sitemap)>[\s\S]*?<\/\1>/gi) || [];
+  for (const b of blocks) {
+    const loc = b.match(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/i)?.[1];
+    if (!loc) continue;
+    const lastmod = b.match(/<lastmod>\s*([^<]+?)\s*<\/lastmod>/i)?.[1];
+    out.push({ loc: loc.replace(/&amp;/g, "&"), lastmod });
   }
+  return out;
 }
 
 async function discoverSitemap(origin: string, robotsTxt: string | null): Promise<SitemapInfo> {
@@ -65,20 +129,130 @@ async function discoverSitemap(origin: string, robotsTxt: string | null): Promis
       if (m) candidates.push(m[1]);
     }
   }
-  candidates.push(`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`);
+  candidates.push(`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/wp-sitemap.xml`);
 
-  for (const url of [...new Set(candidates)]) {
-    const res = await fetchText(url);
-    if (res && res.status === 200 && /<(urlset|sitemapindex)/i.test(res.text)) {
-      const urlCount = (res.text.match(/<loc>/gi) || []).length;
-      return { url, found: true, urlCount };
+  for (const url of [...new Set(candidates)].slice(0, 5)) {
+    const res = await fetchText(url, 8000);
+    if (!res || res.status !== 200 || !/<(urlset|sitemapindex)/i.test(res.text)) continue;
+
+    if (/<sitemapindex/i.test(res.text)) {
+      const children = parseSitemapXml(res.text);
+      const subs = await mapLimit(children.slice(0, 4), 4, (c) => fetchText(c.loc, 8000));
+      const urls = subs.flatMap((s) => (s && s.status === 200 ? parseSitemapXml(s.text) : []));
+      // estimativa: média das sub-sitemaps lidas × total de sub-sitemaps
+      const read = subs.filter(Boolean).length || 1;
+      const estimated = children.length > 4 ? Math.round((urls.length / read) * children.length) : urls.length;
+      return { url, found: true, urlCount: estimated, urls: urls.slice(0, 1000) };
     }
+    const urls = parseSitemapXml(res.text);
+    return { url, found: true, urlCount: urls.length, urls: urls.slice(0, 1000) };
   }
-  return { url: `${origin}/sitemap.xml`, found: false, urlCount: 0 };
+  return { url: `${origin}/sitemap.xml`, found: false, urlCount: 0, urls: [] };
 }
 
-/** Baixa a página (seguindo redirecionamentos manualmente), robots.txt e sitemap */
-export async function collect(input: string): Promise<AnalysisContext> {
+async function checkVariants(host: string, path: string): Promise<VariantCheck[]> {
+  const base = normalizeHost(host);
+  const tests = [`http://${base}${path}`, `http://www.${base}${path}`, `https://${base}${path}`, `https://www.${base}${path}`];
+  return Promise.all(
+    tests.map(async (tested) => {
+      try {
+        const res = await httpRequest(tested, { timeoutMs: 8000 });
+        res.body?.cancel().catch(() => {});
+        return { tested, finalUrl: res.url || tested, status: res.status };
+      } catch (err) {
+        return { tested, finalUrl: null, status: 0, error: errorMessage(err) };
+      }
+    }),
+  );
+}
+
+async function probeNotFound(origin: string): Promise<NotFoundProbe | null> {
+  const url = `${origin}/pagina-que-nao-existe-${Math.random().toString(36).slice(2, 10)}`;
+  try {
+    const res = await httpRequest(url, { timeoutMs: 8000 });
+    const html = await res.text();
+    const $ = cheerio.load(html);
+    return {
+      url,
+      status: res.status,
+      finalUrl: res.url || url,
+      title: $("title").first().text().trim() || null,
+      wordCount: wordCount(visibleText($)),
+      linkCount: $("a[href]").length,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getTls(host: string): Promise<TlsInfo | null> {
+  return new Promise((resolve) => {
+    try {
+      const socket = tls.connect({ host, port: 443, servername: host, timeout: 6000, rejectUnauthorized: false }, () => {
+        const cert = socket.getPeerCertificate();
+        socket.end();
+        if (!cert || !cert.valid_to) return resolve(null);
+        const validTo = new Date(cert.valid_to);
+        const issuer = (cert.issuer?.O as string) || (cert.issuer?.CN as string) || "desconhecido";
+        resolve({ validTo: validTo.toISOString(), daysLeft: Math.floor((validTo.getTime() - Date.now()) / 86400000), issuer });
+      });
+      socket.on("error", () => resolve(null));
+      socket.on("timeout", () => {
+        socket.destroy();
+        resolve(null);
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function readFeed($: CheerioAPI, base: string): Promise<FeedInfo | null> {
+  const href = $('link[type="application/rss+xml"], link[type="application/atom+xml"]').first().attr("href");
+  if (!href) return null;
+  let url: string;
+  try {
+    url = new URL(href, base).toString();
+  } catch {
+    return null;
+  }
+  const res = await fetchText(url, 8000);
+  if (!res || res.status !== 200) return { url, itemCount: 0, lastDate: null };
+  const items = res.text.match(/<(item|entry)[\s>]/gi) || [];
+  const dates = [...res.text.matchAll(/<(pubDate|updated|published)>([^<]+)</gi)]
+    .map((m) => new Date(m[2]))
+    .filter((d) => !isNaN(d.getTime()))
+    .sort((a, b) => b.getTime() - a.getTime());
+  return { url, itemCount: items.length, lastDate: dates[0]?.toISOString() ?? null };
+}
+
+async function checkLinks(pages: PageData[], crawled: Set<string>): Promise<LinkStatus[]> {
+  const seen = new Map<string, { internal: boolean; foundOn: string }>();
+  for (const p of pages) {
+    for (const l of p.links) {
+      if (seen.has(l.href) || crawled.has(l.href)) continue;
+      seen.set(l.href, { internal: l.internal, foundOn: p.url });
+    }
+  }
+  // prioriza links internos
+  const list = [...seen.entries()].sort((a, b) => Number(b[1].internal) - Number(a[1].internal)).slice(0, MAX_LINK_CHECKS);
+  return mapLimit(list, 6, async ([url, info]) => {
+    try {
+      let res = await httpRequest(url, { method: "HEAD", timeoutMs: 7000 });
+      if (res.status === 405 || res.status === 403 || res.status === 501) {
+        res = await httpRequest(url, { timeoutMs: 7000 });
+        res.body?.cancel().catch(() => {});
+      }
+      return { url, status: res.status, ...info };
+    } catch (err) {
+      return { url, status: 0, error: errorMessage(err), ...info };
+    }
+  });
+}
+
+// ---------- Coleta principal ----------
+
+export async function collect(input: string, mode: AnalysisMode = "full"): Promise<AnalysisContext> {
   const start = normalizeUrl(input);
   const redirectChain: RedirectHop[] = [];
   let current = start.toString();
@@ -87,18 +261,17 @@ export async function collect(input: string): Promise<AnalysisContext> {
 
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     try {
-      res = await request(current);
+      res = await httpRequest(current, { redirect: "manual", timeoutMs: 15000 });
     } catch (err) {
-      // Se https falhar na primeira tentativa, tenta http
       if (i === 0 && current.startsWith("https://") && !/^https:\/\//i.test(input.trim())) {
         current = current.replace(/^https:/, "http:");
         try {
-          res = await request(current);
+          res = await httpRequest(current, { redirect: "manual", timeoutMs: 15000 });
         } catch {
-          throw new FetchError(`Não foi possível acessar o site (${(err as Error).message}).`);
+          throw new FetchError(`Não foi possível acessar o site (${errorMessage(err)}).`);
         }
       } else {
-        throw new FetchError(`Não foi possível acessar o site (${(err as Error).message}).`);
+        throw new FetchError(`Não foi possível acessar o site (${errorMessage(err)}).`);
       }
     }
     const location = res.headers.get("location");
@@ -115,24 +288,76 @@ export async function collect(input: string): Promise<AnalysisContext> {
   const html = await res.text();
   const headers: Record<string, string> = {};
   res.headers.forEach((v, k) => (headers[k.toLowerCase()] = v));
-
   const finalUrl = new URL(current);
-  const robots = await fetchText(`${finalUrl.origin}/robots.txt`);
-  const robotsTxt =
-    robots && robots.status === 200 && !/<html/i.test(robots.text.slice(0, 500)) ? robots.text : null;
+  const $ = cheerio.load(html);
+  const home = parsePage(finalUrl.toString(), res.status, responseTimeMs, $, finalUrl.hostname);
+
+  const robotsPromise = fetchText(`${finalUrl.origin}/robots.txt`, 8000).then((r) =>
+    r && r.status === 200 && !/<html/i.test(r.text.slice(0, 500)) ? r.text : null,
+  );
+
+  if (mode === "lite") {
+    const robotsTxt = await robotsPromise;
+    const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt);
+    return {
+      mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $,
+      responseTimeMs, redirectChain, robotsTxt, sitemap, pages: [home], variants: [], notFound: null, tls: null, linkStatuses: [], feed: null,
+    };
+  }
+
+  const [robotsTxt, variants, notFound, tlsInfo, feed] = await Promise.all([
+    robotsPromise,
+    checkVariants(finalUrl.hostname, finalUrl.pathname),
+    probeNotFound(finalUrl.origin),
+    finalUrl.protocol === "https:" ? getTls(finalUrl.hostname) : Promise.resolve(null),
+    readFeed($, finalUrl.toString()),
+  ]);
   const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt);
 
+  // ---- Rastreamento de páginas internas ----
+  const homeKey = finalUrl.toString();
+  const candidates: string[] = [];
+  const add = (u: string) => {
+    try {
+      const x = new URL(u);
+      x.hash = "";
+      const s = x.toString();
+      if (s === homeKey || ASSET_RE.test(x.pathname)) return;
+      if (normalizeHost(x.hostname) !== normalizeHost(finalUrl.hostname)) return;
+      if (!candidates.includes(s)) candidates.push(s);
+    } catch {}
+  };
+  home.links.filter((l) => l.internal).forEach((l) => add(l.href));
+  sitemap.urls.slice(0, 100).forEach((u) => add(u.loc));
+
+  const toCrawl = candidates.slice(0, MAX_CRAWL_PAGES - 1);
+  const crawled = await mapLimit(toCrawl, 4, async (url): Promise<PageData | null> => {
+    const t = performance.now();
+    try {
+      const r = await httpRequest(url, { timeoutMs: 10000 });
+      const ms = Math.round(performance.now() - t);
+      const ct = r.headers.get("content-type") || "";
+      if (!ct.includes("html")) {
+        r.body?.cancel().catch(() => {});
+        return null;
+      }
+      const body = await r.text();
+      const page = parsePage(r.url || url, r.status, ms, cheerio.load(body), finalUrl.hostname);
+      if ((r.headers.get("x-robots-tag") || "").toLowerCase().includes("noindex")) page.noindex = true;
+      return page;
+    } catch {
+      return {
+        url, status: 0, responseTimeMs: Math.round(performance.now() - t), title: null, description: null, h1: [], canonical: null,
+        noindex: false, wordCount: 0, lang: null, hasBreadcrumb: false, hasPagination: false, imagesWithoutAlt: 0, links: [],
+      };
+    }
+  });
+  const pages = [home, ...crawled.filter((p): p is PageData => p !== null)];
+  const crawledSet = new Set(pages.map((p) => p.url).concat(toCrawl));
+  const linkStatuses = await checkLinks(pages, crawledSet);
+
   return {
-    inputUrl: input,
-    finalUrl: finalUrl.toString(),
-    url: finalUrl,
-    status: res.status,
-    headers,
-    html,
-    $: cheerio.load(html),
-    responseTimeMs,
-    redirectChain,
-    robotsTxt,
-    sitemap,
+    mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $, responseTimeMs,
+    redirectChain, robotsTxt, sitemap, pages, variants, notFound, tls: tlsInfo, linkStatuses, feed,
   };
 }

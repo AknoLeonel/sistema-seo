@@ -17,6 +17,7 @@ export const dadosEstruturados: Analyzer = {
   id: "dados-estruturados",
   title: "Dados estruturados",
   description: "Schema.org (JSON-LD) que gera resultados enriquecidos no Google.",
+  module: "Onpage",
   run(ctx) {
     const { $ } = ctx;
     const scripts = $('script[type="application/ld+json"]').toArray();

@@ -1,24 +1,48 @@
 import type { Analyzer } from "../types";
-import { tecnico } from "./tecnico";
-import { onPage } from "./on-page";
 import { conteudo } from "./conteudo";
+import { conversao } from "./conversao";
+import { dadosEstruturados } from "./dados-estruturados";
+import { hospedagem } from "./hospedagem";
+import { idioma } from "./idioma";
 import { imagens } from "./imagens";
 import { links } from "./links";
+import { navegacao } from "./navegacao";
+import { onPage } from "./on-page";
+import { presenca } from "./presenca";
+import { qualidadeConteudo } from "./qualidade-conteudo";
 import { rastreabilidade } from "./rastreabilidade";
-import { dadosEstruturados } from "./dados-estruturados";
+import { redirecionamentos } from "./redirecionamentos";
+import { setup } from "./setup";
 import { social } from "./social";
+import { tecnico } from "./tecnico";
+import { urls } from "./urls";
 
 /**
- * Registro dos módulos de análise. Cada tópico do curso de SEO vira um analisador
+ * Registro dos módulos de análise. Cada aula/tópico do curso vira um analisador
  * (ou amplia um existente). A ordem aqui é a ordem em que aparecem no relatório.
+ * Mapa completo aula → analisador: docs/curso/README.md
  */
 export const analyzers: Analyzer[] = [
+  // Setup
+  setup,
+  rastreabilidade,
+  // Onpage
   onPage,
   conteudo,
-  tecnico,
-  rastreabilidade,
-  imagens,
+  urls,
+  navegacao,
+  redirecionamentos,
   links,
+  imagens,
+  idioma,
   dadosEstruturados,
   social,
+  tecnico,
+  hospedagem,
+  // Conteúdo
+  qualidadeConteudo,
+  // Offpage / SERP Domination
+  presenca,
+  // Gestão de tráfego
+  conversao,
 ];

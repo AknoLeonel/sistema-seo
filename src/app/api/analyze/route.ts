@@ -7,15 +7,17 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   let url = "";
+  let mode: "full" | "lite" = "full";
   try {
     const body = await req.json();
     url = String(body?.url ?? "");
+    if (body?.mode === "lite") mode = "lite";
   } catch {
     return NextResponse.json({ error: "Corpo da requisição inválido." }, { status: 400 });
   }
 
   try {
-    const report = await analyze(url);
+    const report = await analyze(url, mode);
     return NextResponse.json(report);
   } catch (err) {
     const message = err instanceof FetchError ? err.message : "Erro inesperado ao analisar o site.";

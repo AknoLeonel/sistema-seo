@@ -2,8 +2,9 @@ import type { Analyzer, Check } from "../types";
 
 export const tecnico: Analyzer = {
   id: "tecnico",
-  title: "SEO Técnico",
-  description: "Segurança, status HTTP, velocidade de resposta e base técnica da página.",
+  title: "Checklist Técnico do Site",
+  description: "Manutenção técnica: HTTPS, status, velocidade de resposta, mobile, compressão e código da página.",
+  module: "Onpage",
   run(ctx) {
     const { $, url, headers } = ctx;
     const checks: Check[] = [];
@@ -33,20 +34,6 @@ export const tecnico: Analyzer = {
             recommendation: "A página principal precisa responder 200 para ser indexada.",
           },
     );
-
-    const hops = ctx.redirectChain.length;
-    checks.push({
-      id: "redirects",
-      title: "Redirecionamentos",
-      status: hops <= 1 ? "pass" : hops === 2 ? "warning" : "fail",
-      message:
-        hops === 0
-          ? "Nenhum redirecionamento até a página final."
-          : `${hops} redirecionamento(s) até chegar na página final.`,
-      details: ctx.redirectChain.map((r) => `${r.status} → ${r.url}`),
-      recommendation:
-        hops > 1 ? "Cadeias de redirecionamento desperdiçam crawl budget e deixam o site mais lento. Redirecione direto para a URL final." : undefined,
-    });
 
     const t = ctx.responseTimeMs;
     checks.push({
@@ -94,19 +81,6 @@ export const tecnico: Analyzer = {
           },
     );
 
-    const lang = $("html").attr("lang");
-    checks.push(
-      lang
-        ? { id: "lang", title: "Idioma da página", status: "pass", message: `Idioma declarado: ${lang}.` }
-        : {
-            id: "lang",
-            title: "Idioma da página",
-            status: "warning",
-            message: "Atributo lang não definido na tag <html>.",
-            recommendation: 'Use <html lang="pt-BR"> para ajudar buscadores e leitores de tela.',
-          },
-    );
-
     const charset = $("meta[charset]").attr("charset") || /charset=/i.test(headers["content-type"] || "");
     checks.push(
       charset
@@ -126,12 +100,28 @@ export const tecnico: Analyzer = {
         : { id: "doctype", title: "Doctype", status: "warning", message: "Doctype ausente ou não-HTML5.", recommendation: "Comece o documento com <!DOCTYPE html>." },
     );
 
-    if (url.protocol === "https:") {
-      checks.push(
-        headers["strict-transport-security"]
-          ? { id: "hsts", title: "HSTS", status: "pass", message: "Cabeçalho HSTS presente." }
-          : { id: "hsts", title: "HSTS", status: "info", message: "Cabeçalho HSTS não encontrado (recomendado para segurança)." },
-      );
+    // Recursos que bloqueiam renderização / peso
+    const scripts = $("script[src]").length;
+    const css = $('link[rel="stylesheet"]').length;
+    checks.push({
+      id: "resources",
+      title: "Arquivos CSS/JS carregados",
+      status: scripts + css <= 25 ? "pass" : scripts + css <= 45 ? "warning" : "fail",
+      message: `${scripts} scripts e ${css} folhas de estilo externas.`,
+      recommendation: scripts + css > 25 ? "Muitos arquivos atrasam o carregamento. Remova plugins sem uso e combine/adie scripts (defer/async)." : undefined,
+    });
+
+    const iframes = $("iframe").length;
+    if (iframes > 2) {
+      checks.push({ id: "iframes", title: "Iframes", status: "warning", message: `${iframes} iframes na página (vídeos, mapas, widgets).`, recommendation: "Iframes pesam bastante. Use loading=\"lazy\" ou carregue sob clique." });
+    }
+
+    if ($("meta[http-equiv='refresh' i]").length) {
+      checks.push({ id: "meta-refresh", title: "Meta refresh", status: "fail", message: "A página usa meta refresh para redirecionar.", recommendation: "Use redirecionamento 301 no servidor, não meta refresh." });
+    }
+
+    if (/<frameset|<frame\s/i.test(ctx.html) || $("object, embed[src$='.swf']").length) {
+      checks.push({ id: "legacy", title: "Tecnologias obsoletas", status: "fail", message: "Foram encontrados frames/Flash.", recommendation: "Frames e Flash não são indexados corretamente. Refaça essas partes em HTML." });
     }
 
     return checks;
