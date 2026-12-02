@@ -21,30 +21,30 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-[auto_1fr]">
+      <div className="texture relative grid gap-6 overflow-hidden rounded-[2rem] bg-navy p-6 text-white shadow-[6px_6px_0_0] shadow-pink md:grid-cols-[auto_1fr] md:p-8">
         <div className="flex flex-col items-center gap-2">
-          <Gauge score={report.score} />
-          <span className="text-sm font-medium text-slate-600">Saúde SEO do site</span>
+          <Gauge score={report.score} dark size={160} />
+          <span className="display text-lg text-sun">Saúde SEO do site</span>
         </div>
         <div className="min-w-0 space-y-4">
           <div>
-            <a href={report.finalUrl} target="_blank" rel="noreferrer" className="break-all text-lg font-semibold text-indigo-700 hover:underline">
+            <a href={report.finalUrl} target="_blank" rel="noreferrer" className="display break-all text-2xl text-white hover:text-sun sm:text-3xl">
               {report.finalUrl}
             </a>
-            {report.page.title && <p className="text-sm text-slate-500">{report.page.title}</p>}
-            <p className="text-xs text-slate-400">
+            {report.page.title && <p className="text-sm text-white/70">{report.page.title}</p>}
+            <p className="text-xs text-white/45">
               Analisado em {new Date(report.analyzedAt).toLocaleString("pt-BR")} · {report.page.pagesCrawled} página(s) rastreadas em {(report.durationMs / 1000).toFixed(1)}s
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(["fail", "warning", "pass", "info"] as CheckStatus[]).map((s) => (
               <button key={s} onClick={() => goTo("auditoria")} className={`rounded-xl px-3 py-2 text-left ${STATUS_STYLE[s].badge}`}>
-                <div className="text-2xl font-bold">{report.summary[s]}</div>
+                <div className="display text-3xl">{report.summary[s]}</div>
                 <div className="text-xs">{{ fail: "Erros", warning: "Avisos", pass: "Aprovados", info: "Informativos" }[s]}</div>
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/70">
             <span>Status: <strong>{report.page.statusCode}</strong></span>
             <span>Resposta: <strong>{report.page.responseTimeMs} ms</strong></span>
             <span>HTML: <strong>{report.page.sizeKb} KB</strong></span>
@@ -56,11 +56,11 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
       {/* Notas por módulo do curso */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {moduleScores(report).map((m) => (
-          <div key={m.module} className={`rounded-xl border border-slate-200 p-4 shadow-sm ${scoreColor(m.score).bg}`}>
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Módulo</div>
+          <div key={m.module} className={`rounded-2xl p-4 shadow-sm ${scoreColor(m.score).bg}`}>
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-navy/50">Módulo</div>
             <div className="flex items-baseline justify-between">
-              <span className="font-semibold">{m.module}</span>
-              <span className={`text-2xl font-bold ${scoreColor(m.score).text}`}>{m.score}</span>
+              <span className="display text-xl">{m.module}</span>
+              <span className={`display text-4xl ${scoreColor(m.score).text}`}>{m.score}</span>
             </div>
             <div className="mt-1 text-xs text-slate-500">{m.cats.length} análise(s)</div>
           </div>
@@ -86,7 +86,7 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
             <dd className="space-y-0.5">
               {biz.socialProfiles.length
                 ? biz.socialProfiles.map((s) => (
-                    <a key={s} href={s} target="_blank" rel="noreferrer" className="block break-all text-indigo-700 hover:underline">
+                    <a key={s} href={s} target="_blank" rel="noreferrer" className="block break-all text-pink hover:underline">
                       {s.replace(/^https?:\/\/(www\.)?/, "")}
                     </a>
                   ))
@@ -121,7 +121,7 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
       </div>
 
       {top.length > 0 && (
-        <Card title="Prioridades: corrija primeiro" subtitle="Problemas de maior impacto encontrados" className="border-red-200" action={<button onClick={() => goTo("plano")} className="text-sm text-indigo-700 hover:underline">Ver plano completo →</button>}>
+        <Card title="Prioridades: corrija primeiro" subtitle="Problemas de maior impacto encontrados" className="border-2 border-pink" action={<button onClick={() => goTo("plano")} className="text-sm text-pink hover:underline">Ver plano completo →</button>}>
           <ol className="space-y-2">
             {top.map((c, i) => (
               <li key={i} className="flex gap-3 text-sm">

@@ -26,7 +26,7 @@ const RULES: Rule[] = [
   { name: "JivoChat", category: "chat", test: /code\.jivosite\.com|jivo/i },
   { name: "Zendesk Chat", category: "chat", test: /static\.zdassets\.com/ },
   { name: "Botão de WhatsApp (plugin)", category: "chat", test: /joinchat|wa\.me\/|api\.whatsapp\.com\/send|whatsapp-button|click-to-chat/i },
-  { name: "Banner de cookies (LGPD)", category: "privacidade", test: /cookiebot|onetrust|cookieyes|complianz|cookie-notice|cookie-law-info|adopt\.?app|cookieconsent|lgpd/i },
+  { name: "Banner de cookies (LGPD)", category: "privacidade", test: /cookiebot|onetrust|cookieyes|complianz|cookie-notice|cookie-law-info|adopt\.?app|cookieconsent|cookie-consent|cookie-banner|lgpd-cookie|consent-banner/i },
   { name: "WordPress", category: "cms", test: /wp-content\/|wp-includes\/|<meta name="generator" content="WordPress/i },
   { name: "Wix", category: "cms", test: /static\.wixstatic\.com|wix\.com Website Builder/i },
   { name: "Shopify", category: "cms", test: /cdn\.shopify\.com/ },

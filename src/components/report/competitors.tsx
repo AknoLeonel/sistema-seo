@@ -73,7 +73,7 @@ export function Competitors({ report }: { report: Report }) {
               value={v}
               onChange={(e) => setInputs((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))}
               placeholder={`concorrente${i + 1}.com.br`}
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+              className="rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-pink"
             />
           ))}
         </div>
@@ -95,7 +95,7 @@ export function Competitors({ report }: { report: Report }) {
                 <tr className="border-b border-slate-200 text-left">
                   <th className="py-2 pr-3 text-xs uppercase text-slate-500">Item</th>
                   {all.map((r, i) => (
-                    <th key={r.finalUrl} className={`py-2 pr-3 ${i === 0 ? "text-indigo-700" : ""}`}>{host(r)}{i === 0 && " (você)"}</th>
+                    <th key={r.finalUrl} className={`py-2 pr-3 ${i === 0 ? "text-pink" : ""}`}>{host(r)}{i === 0 && " (você)"}</th>
                   ))}
                 </tr>
               </thead>

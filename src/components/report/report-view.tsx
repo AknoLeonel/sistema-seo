@@ -36,27 +36,27 @@ export function ReportView({ report, onOpen }: { report: Report; onOpen: (url: s
   // Todas as abas ficam montadas (preserva o estado e permite imprimir tudo); só a ativa aparece na tela.
   const panel = (id: string, title: string, node: React.ReactNode) => (
     <div className={`${tab === id ? "block" : "hidden"} print:mb-8 print:block`}>
-      <h2 className="mb-4 hidden text-xl font-bold print:block">{title}</h2>
+      <h2 className="display mb-4 hidden text-3xl print:block">{title}</h2>
       {node}
     </div>
   );
 
   return (
     <div id="report-top" className="mt-8 scroll-mt-4">
-      <div className="sticky top-0 z-10 -mx-4 mb-6 border-b border-slate-200 bg-[#f6f7fb]/95 px-4 py-2 backdrop-blur print:hidden">
+      <div className="sticky top-0 z-10 -mx-4 mb-6 bg-cream/90 px-4 py-3 backdrop-blur print:hidden">
         <div className="flex items-center gap-2">
-          <nav className="flex flex-1 gap-1 overflow-x-auto">
+          <nav className="no-scrollbar flex flex-1 gap-2 overflow-x-auto pb-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => goTo(t.id)}
-                className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${tab === t.id ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-white"}`}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${tab === t.id ? "bg-pink text-white shadow-[3px_3px_0_0] shadow-navy" : "bg-white text-navy/70 hover:text-navy"}`}
               >
                 {t.label}
               </button>
             ))}
           </nav>
-          <button onClick={() => window.print()} className="hidden whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:block">
+          <button onClick={() => window.print()} className="display hidden whitespace-nowrap rounded-full bg-sun px-5 py-2 text-base text-navy shadow-[3px_3px_0_0] shadow-navy transition hover:-translate-y-0.5 sm:block">
             Baixar PDF
           </button>
         </div>

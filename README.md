@@ -19,6 +19,8 @@ Exporta PDF (botão "Baixar PDF") e CSV (páginas, plano de ação, calendário)
 
 O mapa **aula do curso → verificação** está em [docs/curso/README.md](docs/curso/README.md).
 
+APIs gratuitas e pagas que podem ser conectadas: [docs/apis.md](docs/apis.md).
+
 ## Rodar localmente
 
 ```bash

@@ -1,13 +1,48 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-display);
   --font-mono: var(--font-geist-mono);
+
+  /* Paleta da marca */
+  --color-pink: #ec1e8c;
+  --color-pink-dark: #c80f72;
+  --color-pink-soft: #ffe1f0;
+  --color-sun: #fdb913;
+  --color-sun-dark: #e5a200;
+  --color-sun-soft: #fff3cf;
+  --color-navy: #141838;
+  --color-navy-2: #1f2452;
+  --color-cream: #fbf5ea;
 }
 
 body {
-  background: #f6f7fb;
-  color: #0f172a;
+  background: var(--color-cream);
+  color: var(--color-navy);
+}
+
+/* Título condensado no estilo dos posts */
+.display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+
+/* Fundo com textura de cidade/linhas suave */
+.texture {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(20 24 56 / 0.08) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+.float {
+  animation: float 5s ease-in-out infinite;
 }
 
 @media print {
@@ -17,4 +52,11 @@ body {
   @page {
     margin: 12mm;
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

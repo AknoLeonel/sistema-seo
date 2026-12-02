@@ -14,9 +14,15 @@ export const STOPWORDS_PT = new Set(
 /** Texto visível do <body>, sem scripts/estilos */
 export function visibleText($: CheerioAPI): string {
   const body = $("body").clone();
-  body.find("script,style,noscript,svg,iframe,template,select,option,[hidden],[aria-hidden=true],[style*=\"display:none\"],[style*=\"display: none\"],[class*=\"error\" i],[class*=\"cookie\" i],[id*=\"cookie\" i]").remove();
-  // adiciona espaços entre blocos para não grudar palavras
-  body.find("p,div,li,h1,h2,h3,h4,h5,h6,br,td,th,section,article,a,span,button").each((_, el) => {
+  body.find("script,style,noscript,svg,iframe,template,select,option,[hidden],[aria-hidden=true],[style*=\"display:none\"],[style*=\"display: none\"]").remove();
+  // Mensagens de erro de formulário e banners de cookies: remove só blocos pequenos,
+  // nunca um wrapper que por acaso tenha "error"/"cookie" no nome da classe.
+  body
+    .find('[class*="error" i],[class*="cookie" i],[id*="cookie" i]')
+    .filter((_, el) => $(el).text().length < 400)
+    .remove();
+  // adiciona espaços entre blocos para não grudar palavras (inline como span/a não, para não partir palavras)
+  body.find("p,div,li,h1,h2,h3,h4,h5,h6,br,td,th,section,article,header,footer,nav,button,label").each((_, el) => {
     $(el).append(" ");
   });
   return body.text().replace(/\s+/g, " ").trim();

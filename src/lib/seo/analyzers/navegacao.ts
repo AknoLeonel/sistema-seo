@@ -55,7 +55,7 @@ export const navegacao: Analyzer = {
             : "Mantenha links normais (<a href>) entre as páginas da paginação; o Google não usa mais rel=next/prev, mas precisa conseguir seguir os links.",
         });
       } else {
-        checks.push({ id: "pagination", title: "Paginação", status: "info", message: "Nenhuma paginação encontrada nas páginas analisadas." });
+        checks.push({ id: "pagination", title: "Paginação", status: "info", message: "Nenhuma paginação encontrada nas páginas analisadas.", recommendation: "Se o site tiver listagens longas (blog, produtos), use links normais entre as páginas 1, 2, 3..." });
       }
     }
 
@@ -91,6 +91,7 @@ export const navegacao: Analyzer = {
     checks.push({
       id: "site-size", title: "Tamanho do site", status: "info",
       message: `${sitemapCount ? `~${sitemapCount} URLs no sitemap · ` : ""}${ctx.pages.length} página(s) analisadas nesta auditoria.`,
+      recommendation: "Compare com o número de páginas indexadas no Search Console (Páginas > Indexadas) para achar páginas fora do índice.",
     });
 
     return checks;

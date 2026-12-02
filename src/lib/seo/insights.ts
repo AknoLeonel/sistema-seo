@@ -25,7 +25,14 @@ function businessInfo(ctx: AnalysisContext): Insights["business"] {
       });
     } catch {}
   });
-  name ||= $('meta[property="og:site_name"]').attr("content")?.trim() || $("title").first().text().split(/[|\-–—]/).pop()?.trim() || null;
+  if (!name) {
+    const og = $('meta[property="og:site_name"]').attr("content")?.trim();
+    // No title, a marca é o segmento que bate com o domínio; senão o mais curto (o slogan costuma ser longo)
+    const brand = ctx.url.hostname.replace(/^www\./, "").split(".")[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+    const segs = $("title").first().text().split(/\s[|\-–—]\s|\|/).map((s) => s.trim()).filter(Boolean);
+    const byDomain = segs.find((s) => s.toLowerCase().replace(/[^a-z0-9]/g, "").includes(brand));
+    name = og || byDomain || [...segs].sort((a, b) => a.length - b.length)[0] || null;
+  }
 
   const text = visibleText($);
   if (!city) {

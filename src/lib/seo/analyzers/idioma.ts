@@ -29,7 +29,7 @@ export const idioma: Analyzer = {
         recommendation: mismatch ? `Corrija para lang="${detected === "pt" ? "pt-BR" : detected}". Temas prontos costumam vir com lang="en-US".` : undefined,
       });
       if (declared === "pt" && !/^pt-br$/i.test(lang)) {
-        checks.push({ id: "lang-region", title: "Região do idioma", status: "info", message: `Declarado "${lang}". Para público brasileiro o ideal é "pt-BR".` });
+        checks.push({ id: "lang-region", title: "Região do idioma", status: "info", message: `Declarado "${lang}".`, recommendation: 'Para público brasileiro use lang="pt-BR".' });
       }
     }
 
@@ -39,7 +39,8 @@ export const idioma: Analyzer = {
     if (hreflangs.length === 0) {
       checks.push({
         id: "hreflang", title: "Hreflang", status: "info",
-        message: "Nenhuma tag hreflang (só é necessária se o site tiver versões em outros idiomas/países).",
+        message: "Nenhuma tag hreflang.",
+        recommendation: "Só é necessária se o site tiver versões em outros idiomas/países. Nesse caso, ligue as versões entre si com hreflang + x-default.",
       });
     } else {
       const invalid = hreflangs.filter((h) => !VALID_HREFLANG.test(h.lang));
@@ -66,7 +67,8 @@ export const idioma: Analyzer = {
     const locale = $('meta[property="og:locale"]').attr("content");
     checks.push({
       id: "og-locale", title: "og:locale", status: locale ? "pass" : "info",
-      message: locale ? `og:locale = ${locale}` : "og:locale não definido (recomendado: pt_BR).",
+      message: locale ? `og:locale = ${locale}` : "og:locale não definido.",
+      recommendation: locale ? undefined : 'Adicione <meta property="og:locale" content="pt_BR">.',
     });
 
     const langs = new Set(ctx.pages.map((p) => p.lang?.toLowerCase()).filter(Boolean));

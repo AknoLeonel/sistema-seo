@@ -13,22 +13,22 @@ export const STATUS_STYLE: Record<CheckStatus, { label: string; dot: string; bad
   info: { label: "Info", dot: "bg-slate-400", badge: "bg-slate-100 text-slate-600", icon: "i" },
 };
 
-export function Gauge({ score, size = 144 }: { score: number; size?: number }) {
+export function Gauge({ score, size = 144, dark = false }: { score: number; size?: number; dark?: boolean }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   const color = scoreColor(score);
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
-        <circle cx="60" cy="60" r={r} fill="none" stroke="#e2e8f0" strokeWidth="10" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke={dark ? "rgb(255 255 255 / 0.12)" : "#eee5d6"} strokeWidth="10" />
         <circle cx="60" cy="60" r={r} fill="none" stroke={color.stroke} strokeWidth="10" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (score / 100) * c} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <div className={`font-bold ${color.text}`} style={{ fontSize: size / 3.6 }}>
+          <div className={`display ${dark ? "text-white" : color.text}`} style={{ fontSize: size / 3 }}>
             {score}
           </div>
-          <div className="text-xs text-slate-500">de 100</div>
+          <div className={`text-xs ${dark ? "text-white/60" : "text-slate-500"}`}>de 100</div>
         </div>
       </div>
     </div>
@@ -37,12 +37,12 @@ export function Gauge({ score, size = 144 }: { score: number; size?: number }) {
 
 export function Card({ title, subtitle, children, className = "", action }: { title?: string; subtitle?: string; children: React.ReactNode; className?: string; action?: React.ReactNode }) {
   return (
-    <section className={`break-inside-avoid rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
+    <section className={`break-inside-avoid rounded-3xl border border-navy/5 bg-white p-6 shadow-[0_10px_30px_-15px_rgb(20_24_56/0.35)] ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
-            {title && <h3 className="font-semibold">{title}</h3>}
-            {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+            {title && <h3 className="display text-2xl text-navy">{title}</h3>}
+            {subtitle && <p className="mt-1 text-sm text-navy/55">{subtitle}</p>}
           </div>
           {action}
         </div>
@@ -69,7 +69,7 @@ export function Pill({ ok, children }: { ok: boolean | null; children: React.Rea
 export function Spinner({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 py-6 text-sm text-slate-500">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-pink border-t-transparent" />
       {label}
     </div>
   );
@@ -78,7 +78,7 @@ export function Spinner({ label }: { label: string }) {
 export function Btn({ children, onClick, disabled, variant = "primary", type = "button" }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; variant?: "primary" | "ghost"; type?: "button" | "submit" }) {
   const cls =
     variant === "primary"
-      ? "bg-indigo-600 text-white hover:bg-indigo-700"
+      ? "bg-pink text-white hover:bg-pink-dark"
       : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50";
   return (
     <button type={type} onClick={onClick} disabled={disabled} className={`rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 ${cls}`}>

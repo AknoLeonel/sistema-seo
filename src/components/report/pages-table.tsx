@@ -22,7 +22,7 @@ export function PagesTable({ report }: { report: Report }) {
       <Card
         title={`Páginas rastreadas (${pages.length})`}
         subtitle="Mapa das páginas analisadas — base para o Planejamento de Páginas e o Relatório de Estado"
-        action={<button onClick={exportCsv} className="text-sm text-indigo-700 hover:underline print:hidden">Exportar CSV</button>}
+        action={<button onClick={exportCsv} className="text-sm text-pink hover:underline print:hidden">Exportar CSV</button>}
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] text-left text-sm">
@@ -41,7 +41,7 @@ export function PagesTable({ report }: { report: Report }) {
               {pages.map((p) => (
                 <tr key={p.url} className="border-b border-slate-100 align-top">
                   <td className="max-w-[260px] py-2 pr-3">
-                    <a href={p.url} target="_blank" rel="noreferrer" className="break-all text-indigo-700 hover:underline">
+                    <a href={p.url} target="_blank" rel="noreferrer" className="break-all text-pink hover:underline">
                       {p.url.replace(/^https?:\/\/[^/]+/, "") || "/"}
                     </a>
                     {p.noindex && <div><Pill ok={false}>noindex</Pill></div>}

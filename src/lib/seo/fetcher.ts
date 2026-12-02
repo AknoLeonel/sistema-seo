@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import type { CheerioAPI } from "cheerio";
 import tls from "node:tls";
-import { errorMessage, fetchText, httpRequest, mapLimit } from "./http";
+import { BlockedHostError, errorMessage, fetchText, httpRequest, mapLimit } from "./http";
 import { normalizeHost, visibleText, wordCount } from "./text";
 import type {
   AnalysisContext,
@@ -121,7 +121,7 @@ function parseSitemapXml(xml: string): SitemapUrl[] {
   return out;
 }
 
-async function discoverSitemap(origin: string, robotsTxt: string | null): Promise<SitemapInfo> {
+async function discoverSitemap(origin: string, robotsTxt: string | null, deadline = Infinity): Promise<SitemapInfo> {
   const candidates: string[] = [];
   if (robotsTxt) {
     for (const line of robotsTxt.split(/\r?\n/)) {
@@ -132,6 +132,7 @@ async function discoverSitemap(origin: string, robotsTxt: string | null): Promis
   candidates.push(`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/wp-sitemap.xml`);
 
   for (const url of [...new Set(candidates)].slice(0, 5)) {
+    if (Date.now() > deadline) break;
     const res = await fetchText(url, 8000);
     if (!res || res.status !== 200 || !/<(urlset|sitemapindex)/i.test(res.text)) continue;
 
@@ -226,7 +227,7 @@ async function readFeed($: CheerioAPI, base: string): Promise<FeedInfo | null> {
   return { url, itemCount: items.length, lastDate: dates[0]?.toISOString() ?? null };
 }
 
-async function checkLinks(pages: PageData[], crawled: Set<string>): Promise<LinkStatus[]> {
+async function checkLinks(pages: PageData[], crawled: Set<string>, deadline: number): Promise<LinkStatus[]> {
   const seen = new Map<string, { internal: boolean; foundOn: string }>();
   for (const p of pages) {
     for (const l of p.links) {
@@ -236,7 +237,8 @@ async function checkLinks(pages: PageData[], crawled: Set<string>): Promise<Link
   }
   // prioriza links internos
   const list = [...seen.entries()].sort((a, b) => Number(b[1].internal) - Number(a[1].internal)).slice(0, MAX_LINK_CHECKS);
-  return mapLimit(list, 6, async ([url, info]) => {
+  const results = await mapLimit(list, 6, async ([url, info]): Promise<LinkStatus | null> => {
+    if (Date.now() > deadline) return null; // sem tempo: não verifica o resto
     try {
       let res = await httpRequest(url, { method: "HEAD", timeoutMs: 7000 });
       if (res.status === 405 || res.status === 403 || res.status === 501) {
@@ -248,12 +250,16 @@ async function checkLinks(pages: PageData[], crawled: Set<string>): Promise<Link
       return { url, status: 0, error: errorMessage(err), ...info };
     }
   });
+  return results.filter((r): r is LinkStatus => r !== null);
 }
 
 // ---------- Coleta principal ----------
 
 export async function collect(input: string, mode: AnalysisMode = "full"): Promise<AnalysisContext> {
   const start = normalizeUrl(input);
+  // Orçamento total: a Vercel encerra a função em 60s, então paramos de coletar antes disso
+  const deadline = Date.now() + (mode === "lite" ? 25000 : 42000);
+  let httpsError: string | null = null;
   const redirectChain: RedirectHop[] = [];
   let current = start.toString();
   let res: Response | null = null;
@@ -263,7 +269,9 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
     try {
       res = await httpRequest(current, { redirect: "manual", timeoutMs: 15000 });
     } catch (err) {
+      if (err instanceof BlockedHostError) throw new FetchError(err.message);
       if (i === 0 && current.startsWith("https://") && !/^https:\/\//i.test(input.trim())) {
+        httpsError = errorMessage(err);
         current = current.replace(/^https:/, "http:");
         try {
           res = await httpRequest(current, { redirect: "manual", timeoutMs: 15000 });
@@ -298,8 +306,9 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
 
   if (mode === "lite") {
     const robotsTxt = await robotsPromise;
-    const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt);
+    const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt, deadline);
     return {
+      httpsError,
       mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $,
       responseTimeMs, redirectChain, robotsTxt, sitemap, pages: [home], variants: [], notFound: null, tls: null, linkStatuses: [], feed: null,
     };
@@ -312,7 +321,7 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
     finalUrl.protocol === "https:" ? getTls(finalUrl.hostname) : Promise.resolve(null),
     readFeed($, finalUrl.toString()),
   ]);
-  const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt);
+  const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt, deadline);
 
   // ---- Rastreamento de páginas internas ----
   const homeKey = finalUrl.toString();
@@ -332,9 +341,10 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
 
   const toCrawl = candidates.slice(0, MAX_CRAWL_PAGES - 1);
   const crawled = await mapLimit(toCrawl, 4, async (url): Promise<PageData | null> => {
+    if (Date.now() > deadline - 8000) return null; // reserva tempo para checar links
     const t = performance.now();
     try {
-      const r = await httpRequest(url, { timeoutMs: 10000 });
+      const r = await httpRequest(url, { timeoutMs: Math.max(3000, Math.min(10000, deadline - Date.now())) });
       const ms = Math.round(performance.now() - t);
       const ct = r.headers.get("content-type") || "";
       if (!ct.includes("html")) {
@@ -352,11 +362,19 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
       };
     }
   });
-  const pages = [home, ...crawled.filter((p): p is PageData => p !== null)];
+  // Páginas que redirecionam para uma URL já vista (ex.: /inicio → /) entram só uma vez
+  const seenUrls = new Set<string>();
+  const pages = [home, ...crawled.filter((p): p is PageData => p !== null)].filter((p) => {
+    const key = p.url.replace(/\/$/, "");
+    if (seenUrls.has(key)) return false;
+    seenUrls.add(key);
+    return true;
+  });
   const crawledSet = new Set(pages.map((p) => p.url).concat(toCrawl));
-  const linkStatuses = await checkLinks(pages, crawledSet);
+  const linkStatuses = await checkLinks(pages, crawledSet, deadline);
 
   return {
+    httpsError,
     mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $, responseTimeMs,
     redirectChain, robotsTxt, sitemap, pages, variants, notFound, tls: tlsInfo, linkStatuses, feed,
   };

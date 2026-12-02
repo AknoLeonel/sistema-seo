@@ -88,6 +88,7 @@ export const rastreabilidade: Analyzer = {
           id: "crawl-blocked", title: "Páginas não verificáveis", status: "info",
           message: `${blockedPages.length} página(s) bloquearam o robô de análise (proteção/limite do servidor ou tempo esgotado).`,
           details: blockedPages.map((p) => `${p.status || "sem resposta"} — ${p.url}`),
+          recommendation: "Confira essas páginas no Search Console (Inspeção de URL). Se o Google também for bloqueado, elas não serão indexadas.",
         });
       }
       const sitemapErrors = errors.filter((p) => fromSitemap.has(p.url));

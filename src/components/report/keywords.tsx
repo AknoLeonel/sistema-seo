@@ -111,7 +111,7 @@ export function Keywords({ report }: { report: Report }) {
           <input
             value={seeds}
             onChange={(e) => setSeeds(e.target.value)}
-            className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-pink"
             placeholder="ex.: troca de óleo, mecânica em brasília"
           />
           <Btn onClick={search} disabled={loading}>{loading ? "Buscando…" : "Buscar ideias"}</Btn>
@@ -153,7 +153,7 @@ export function Keywords({ report }: { report: Report }) {
           subtitle="Uma pauta por semana com base nas buscas reais (aula: Calendário Editorial / Ciclo de Conteúdo)"
           action={
             <button
-              className="text-sm text-indigo-700 hover:underline print:hidden"
+              className="text-sm text-pink hover:underline print:hidden"
               onClick={() => downloadFile("calendario-editorial.csv", toCsv([["Data", "Palavra-chave", "Formato", "Funil"], ...calendar.map((c) => [c.date, c.keyword, c.type, c.funnel])]))}
             >
               Exportar CSV

@@ -17,7 +17,7 @@ export const tecnico: Analyzer = {
             title: "HTTPS",
             status: "fail",
             weight: 3,
-            message: "O site não usa HTTPS.",
+            message: ctx.httpsError ? `O HTTPS está com erro (${ctx.httpsError}) e a análise caiu para http — provável certificado SSL inválido ou vencido.` : "O site não usa HTTPS.",
             recommendation: "Instale um certificado SSL. O Google usa HTTPS como fator de ranqueamento e o navegador marca o site como 'Não seguro'.",
           },
     );

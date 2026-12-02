@@ -44,6 +44,7 @@ export const links: Analyzer = {
           id: "links-unverified", title: "Links não verificáveis", status: "info",
           message: `${blocked.length} link(s) não puderam ser verificados (o servidor bloqueou, limitou as requisições ou demorou).`,
           details: blocked.slice(0, 20).map((b) => `${b.status || b.error} — ${b.url}`),
+          recommendation: "Abra esses links no navegador para conferir. Se o site usa proteção anti-robô (Cloudflare, firewall), ela pode também atrapalhar o Googlebot: confira no Search Console > Configurações > Estatísticas de rastreamento.",
         });
       }
     }

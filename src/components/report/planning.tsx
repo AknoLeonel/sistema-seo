@@ -78,12 +78,12 @@ export function Planning({ report }: { report: Report }) {
       <Card
         title={`Plano de ação / Briefing de SEO (${ins.actionPlan.length} itens)`}
         subtitle={`Marque o que já foi feito. ${done.size} de ${ins.actionPlan.length} concluídos.`}
-        action={<button onClick={exportPlan} className="text-sm text-indigo-700 hover:underline print:hidden">Exportar CSV</button>}
+        action={<button onClick={exportPlan} className="text-sm text-pink hover:underline print:hidden">Exportar CSV</button>}
       >
         <ul className="divide-y divide-slate-100">
           {ins.actionPlan.map((a, i) => (
             <li key={i} className={`flex gap-3 py-3 ${done.has(i) ? "opacity-50" : ""}`}>
-              <input type="checkbox" checked={done.has(i)} onChange={() => toggle(i)} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" />
+              <input type="checkbox" checked={done.has(i)} onChange={() => toggle(i)} className="mt-1 h-4 w-4 shrink-0 accent-pink" />
               <div className="min-w-0 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${PRIORITY[a.priority].cls}`}>{PRIORITY[a.priority].label}</span>
@@ -91,7 +91,7 @@ export function Planning({ report }: { report: Report }) {
                   <span className="text-xs text-slate-400">{a.module} · {a.category}</span>
                 </div>
                 <p className="text-slate-600">{a.problem}</p>
-                <p className="text-indigo-900">→ {a.recommendation}</p>
+                <p className="text-navy">→ {a.recommendation}</p>
               </div>
             </li>
           ))}

@@ -32,6 +32,7 @@ export const hospedagem: Analyzer = {
       h["x-netlify-request-id"] || /netlify/i.test(server) ? "Netlify" : h["x-cdn"] || h["x-cache"] ? "CDN/cache" : /hostinger|litespeed/i.test(server) ? null : null;
     checks.push({
       id: "server", title: "Servidor", status: "info",
+      recommendation: "Informativo: útil para saber onde o site está hospedado ao planejar melhorias de velocidade.",
       message: [server && `Servidor: ${server}`, h["x-powered-by"] && h["server"] && `Tecnologia: ${h["x-powered-by"]}`].filter(Boolean).join(" · ") || "Servidor não identificado.",
     });
     checks.push({

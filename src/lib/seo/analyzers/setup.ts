@@ -72,7 +72,7 @@ export const setup: Analyzer = {
 
     // LGPD
     const privacyLink = ctx.$("a[href]").filter((_, el) => /privacidade|privacy|lgpd/i.test(`${ctx.$(el).attr("href")} ${ctx.$(el).text()}`)).length > 0;
-    const cookie = has(/cookies/) || /aceitar cookies|aceito|utilizamos cookies|usamos cookies/i.test(ctx.html);
+    const cookie = has(/cookies/) || /aceitar (os |todos os )?cookies|aceito (os )?cookies|utilizamos cookies|usamos cookies|consentimento de cookies/i.test(ctx.html);
     checks.push({
       id: "privacy", title: "Política de privacidade", status: privacyLink ? "pass" : "warning",
       message: privacyLink ? "Link para política de privacidade encontrado." : "Nenhum link para política de privacidade.",

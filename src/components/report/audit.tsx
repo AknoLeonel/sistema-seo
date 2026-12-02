@@ -23,7 +23,7 @@ function CheckRow({ check }: { check: Check }) {
           <span className="block text-sm font-medium text-slate-800">{check.title}</span>
           <span className="block break-words text-sm text-slate-600">{check.message}</span>
           {check.recommendation && check.status !== "pass" && (
-            <span className="mt-1 hidden text-sm text-indigo-900 print:block">→ {check.recommendation}</span>
+            <span className="mt-1 hidden text-sm text-navy print:block">→ {check.recommendation}</span>
           )}
         </span>
         {expandable && <span className="text-xs text-slate-400 print:hidden">{open ? "▲" : "▼"}</span>}
@@ -31,7 +31,7 @@ function CheckRow({ check }: { check: Check }) {
       {open && (
         <div className="space-y-2 px-12 pb-4 text-sm print:hidden">
           {check.recommendation && (
-            <p className="rounded-lg bg-indigo-50 px-3 py-2 text-indigo-900">
+            <p className="rounded-lg bg-sun-soft px-3 py-2 text-navy">
               <strong>Como resolver: </strong>
               {check.recommendation}
             </p>
@@ -58,14 +58,14 @@ function CategoryCard({ cat, filter }: { cat: CategoryResult; filter: CheckStatu
   const fails = cat.checks.filter((c) => c.status === "fail").length;
   const warns = cat.checks.filter((c) => c.status === "warning").length;
   return (
-    <section id={cat.id} className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section id={cat.id} className="scroll-mt-24 overflow-hidden rounded-3xl border border-navy/5 bg-white shadow-[0_10px_30px_-15px_rgb(20_24_56/0.35)]">
       <div className="flex items-center gap-4 border-b border-slate-100 px-4 py-4">
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">{cat.title}</h3>
+          <h3 className="display text-2xl">{cat.title}</h3>
           <p className="text-sm text-slate-500">{cat.description}</p>
         </div>
         <div className="text-right">
-          <div className={`text-2xl font-bold ${color.text}`}>{cat.score}</div>
+          <div className={`display text-4xl ${color.text}`}>{cat.score}</div>
           <div className="whitespace-nowrap text-xs text-slate-500">
             {fails} erro(s) · {warns} aviso(s)
           </div>
@@ -92,7 +92,7 @@ export function Audit({ report }: { report: Report }) {
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2 print:hidden">
         {filters.map(([k, label]) => (
-          <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 text-sm ${filter === k ? "bg-indigo-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
+          <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-4 py-1.5 text-sm font-bold ${filter === k ? "bg-navy text-white" : "bg-white text-navy/70"}`}>
             {label}
           </button>
         ))}
@@ -102,7 +102,7 @@ export function Audit({ report }: { report: Report }) {
         if (!cats.length) return null;
         return (
           <div key={m} className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Módulo {m}</h2>
+            <h2 className="inline-block rotate-[-1deg] rounded-md bg-navy px-3 py-1 text-sm font-extrabold uppercase tracking-wide text-sun">Módulo {m}</h2>
             {cats.map((cat) => (
               <CategoryCard key={cat.id} cat={cat} filter={filter} />
             ))}

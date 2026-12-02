@@ -11,7 +11,7 @@ function Sparkline({ values }: { values: number[] }) {
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - (v / 100) * h}`).join(" ");
   return (
     <svg viewBox={`0 -4 ${w} ${h + 8}`} className="h-12 w-60">
-      <polyline points={pts} fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke="#ec1e8c" strokeWidth="2.5" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -82,7 +82,7 @@ export function History({ currentUrl, onOpen }: { currentUrl: string; onOpen?: (
           <ul className="divide-y divide-slate-100 text-sm">
             {others.map((h) => (
               <li key={h.host} className="flex items-center justify-between gap-3 py-2">
-                <button className="text-left text-indigo-700 hover:underline" onClick={() => onOpen?.(h.url)}>{h.host}</button>
+                <button className="text-left text-pink hover:underline" onClick={() => onOpen?.(h.url)}>{h.host}</button>
                 <span className="text-slate-400">{new Date(h.date).toLocaleDateString("pt-BR")}</span>
                 <span className={`font-bold ${scoreColor(h.score).text}`}>{h.score}</span>
               </li>

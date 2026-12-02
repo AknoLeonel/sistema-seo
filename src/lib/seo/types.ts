@@ -127,6 +127,8 @@ export interface AnalysisContext {
   tls: TlsInfo | null;
   linkStatuses: LinkStatus[];
   feed: FeedInfo | null;
+  /** Erro ao tentar HTTPS quando a análise caiu para http (ex.: certificado inválido) */
+  httpsError: string | null;
 }
 
 /**

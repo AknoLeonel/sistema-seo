@@ -47,7 +47,10 @@ export const qualidadeConteudo: Analyzer = {
       recommendation: imgs === 0 || words / imgs >= 400 ? "Intercale imagens/vídeos a cada ~300 palavras para deixar o conteúdo mais agradável." : undefined,
     });
     const video = $('iframe[src*="youtube"], iframe[src*="vimeo"], video').length;
-    checks.push({ id: "video", title: "Vídeo", status: "info", message: video ? `${video} vídeo(s) na página.` : "Nenhum vídeo na página (vídeos aumentam o tempo de permanência)." });
+    checks.push({
+      id: "video", title: "Vídeo", status: "info", message: video ? `${video} vídeo(s) na página.` : "Nenhum vídeo na página.",
+      recommendation: video ? undefined : "Um vídeo curto (institucional ou de serviço) aumenta o tempo de permanência e pode ranquear no YouTube.",
+    });
 
     // Revisão de conteúdo: data/copyright
     const year = new Date().getFullYear();
