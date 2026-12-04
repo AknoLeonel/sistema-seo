@@ -7,8 +7,10 @@ import { ia } from "./ia";
 import { idioma } from "./idioma";
 import { imagens } from "./imagens";
 import { links } from "./links";
+import { local } from "./local";
 import { navegacao } from "./navegacao";
 import { onPage } from "./on-page";
+import { performance } from "./performance";
 import { presenca } from "./presenca";
 import { qualidadeConteudo } from "./qualidade-conteudo";
 import { rastreabilidade } from "./rastreabilidade";
@@ -39,6 +41,7 @@ export const analyzers: Analyzer[] = [
   dadosEstruturados,
   social,
   tecnico,
+  performance,
   hospedagem,
   // Conteúdo
   qualidadeConteudo,
@@ -46,6 +49,8 @@ export const analyzers: Analyzer[] = [
   presenca,
   // SEO para IA
   ia,
+  // SEO local
+  local,
   // Gestão de tráfego
   conversao,
 ];

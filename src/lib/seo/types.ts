@@ -131,6 +131,15 @@ export interface AnalysisContext {
   httpsError: string | null;
   /** Conteúdo de /llms.txt (guia do site para IAs), se existir */
   llmsTxt: string | null;
+  /** A home acessada se passando pelos robôs de IA (testa bloqueio de Cloudflare/CDN/firewall) */
+  aiBotFetch: AiBotFetch[];
+}
+
+export interface AiBotFetch {
+  bot: string;
+  status: number;
+  wordCount: number;
+  error?: string;
 }
 
 /**

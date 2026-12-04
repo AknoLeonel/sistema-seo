@@ -32,6 +32,18 @@ export const social: Analyzer = {
           },
     );
 
+    if (og("image")) {
+      const w = Number($('meta[property="og:image:width"]').attr("content") || 0);
+      const h = Number($('meta[property="og:image:height"]').attr("content") || 0);
+      const ratioOk = w && h ? Math.abs(w / h - 1.905) < 0.1 && w >= 1200 : false;
+      checks.push({
+        id: "og-image-size", title: "Imagem de compartilhamento 1200×630",
+        status: !w || !h ? "info" : ratioOk ? "pass" : "warning",
+        message: !w || !h ? "Tamanho da og:image não declarado (og:image:width / og:image:height)." : `og:image declarada com ${w}×${h}.`,
+        recommendation: ratioOk ? undefined : "Use imagem de 1200×630 px e declare og:image:width e og:image:height: a prévia no WhatsApp e nas redes fica grande e sem cortes.",
+      });
+    }
+
     const card = tw("card");
     checks.push(
       card
@@ -44,13 +56,12 @@ export const social: Analyzer = {
     const shareRe = /facebook\.com\/sharer|twitter\.com\/intent|x\.com\/intent|linkedin\.com\/(sharing|shareArticle)|api\.whatsapp\.com\/send\?text|wa\.me\/\?text|pinterest\.com\/pin\/create|t\.me\/share/i;
     const shareLinks = [...new Set(allHrefs.filter((h) => shareRe.test(h)))];
     const sharePlugin = /addtoany|sharethis|shareaholic|social-warfare|novashare|sassy-social|a2a_kit/i.test(ctx.html);
-    const hasBlog = ctx.pages.some((p) => /\/(blog|artigos?|noticias|posts?)\//i.test(p.url)) || !!ctx.feed;
     checks.push({
       id: "share-buttons", title: "Botões de compartilhar",
-      status: shareLinks.length || sharePlugin ? "pass" : hasBlog ? "warning" : "info",
+      status: "info",
       message: shareLinks.length || sharePlugin ? `Botões de compartilhamento encontrados${sharePlugin ? " (plugin)" : ""}.` : "Nenhum botão de compartilhar encontrado nas páginas analisadas.",
       details: shareLinks.slice(0, 10),
-      recommendation: shareLinks.length || sharePlugin ? undefined : "Em artigos e páginas de conteúdo, botões de compartilhar (principalmente WhatsApp) aumentam o alcance e os sinais sociais.",
+      recommendation: "Botões de compartilhar não são fator de ranking (não pesam na nota). O que importa é o Open Graph completo, para a prévia no WhatsApp e nas redes. Em artigos, um botão de WhatsApp ainda ajuda a espalhar o conteúdo.",
     });
 
     return checks;

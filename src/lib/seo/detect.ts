@@ -1,6 +1,30 @@
 import type { CheerioAPI } from "cheerio";
 import type { DetectedTool } from "./types";
 
+
+/** Cidade/região da empresa: endereço do schema; senão o padrão "Cidade - UF" no texto */
+export function detectCity($: CheerioAPI, text: string): { city: string; uf: string | null; source: "schema" | "texto" } | null {
+  let found: { city: string; uf: string | null; source: "schema" | "texto" } | null = null;
+  const walk = (n: unknown): void => {
+    if (found || !n || typeof n !== "object") return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    const o = n as Record<string, unknown>;
+    if (typeof o.addressLocality === "string" && o.addressLocality.trim()) {
+      found = { city: o.addressLocality.trim(), uf: typeof o.addressRegion === "string" ? o.addressRegion.trim() : null, source: "schema" };
+      return;
+    }
+    Object.values(o).forEach(walk);
+  };
+  $('script[type="application/ld+json"]').each((_, el) => {
+    try {
+      walk(JSON.parse($(el).text()));
+    } catch {}
+  });
+  if (found) return found;
+  const m = text.match(new RegExp(`([A-ZÀ-Ú][a-zà-ú]+(?:\\s(?:de|do|da|dos|das)?\\s?[A-ZÀ-Ú][a-zà-ú]+){0,3})\\s*[-/–,]\\s*(${UF})\\b`));
+  return m ? { city: m[1], uf: m[2], source: "texto" } : null;
+}
+
 interface Rule {
   name: string;
   category: DetectedTool["category"];

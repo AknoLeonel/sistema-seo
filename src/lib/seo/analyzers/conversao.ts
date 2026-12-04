@@ -18,6 +18,16 @@ export const conversao: Analyzer = {
       recommendation: whatsapp ? undefined : "No Brasil o WhatsApp é o canal de conversão nº 1. Coloque um botão fixo (wa.me/55DDDNUMERO) com mensagem pré-preenchida.",
     });
 
+    if (whatsapp) {
+      const waLinks = $('a[href*="wa.me"], a[href*="api.whatsapp.com"]').map((_, el) => $(el).attr("href") || "").get();
+      const withText = waLinks.filter((h) => /[?&]text=./.test(h));
+      checks.push({
+        id: "whatsapp-text", title: "WhatsApp com mensagem pronta", status: withText.length ? "pass" : "warning",
+        message: withText.length ? "O link do WhatsApp já abre com mensagem pronta." : "O link do WhatsApp abre sem mensagem.",
+        recommendation: withText.length ? undefined : "Use wa.me/55DDDNUMERO?text=Olá! Vim pelo site e quero um orçamento: o cliente só aperta enviar, e você sabe de onde veio o contato.",
+      });
+    }
+
     const tel = $('a[href^="tel:"]').length;
     checks.push({
       id: "tel", title: "Telefone clicável", status: tel ? "pass" : "warning",
@@ -32,7 +42,7 @@ export const conversao: Analyzer = {
       recommendation: forms ? undefined : "Um formulário curto (nome + WhatsApp) captura quem não quer chamar na hora e permite medir conversões.",
     });
 
-    const ctaRe = /(orçamento|orcamento|fale conosco|fale com|entre em contato|agende|agendar|solicite|comprar|compre|peça|pedir|contratar|reserve|quero|chamar no whatsapp|ligue|saiba como|cotação|cotar|matricul|inscreva)/i;
+    const ctaRe = /(orçamento|orcamento|fale conosco|fale com|entre em contato|agende|agendar|solicite|comprar|compre|peça|pedir|contratar|reserve|quero|chamar no whatsapp|ligue|saiba como|cotação|cotar|matricul|inscreva|comece|começar|comecar|teste grátis|teste gratis|experimente|cadastr|criar conta|crie sua conta|assine|baixe|garanta|whatsapp)/i;
     const ctas = $("a, button").filter((_, el) => ctaRe.test($(el).text())).length;
     checks.push({
       id: "cta", title: "Chamadas para ação (CTA)", status: ctas >= 2 ? "pass" : ctas === 1 ? "warning" : "fail", weight: 2,

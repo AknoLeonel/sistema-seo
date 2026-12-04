@@ -4,6 +4,7 @@ import tls from "node:tls";
 import { BlockedHostError, errorMessage, fetchText, httpRequest, mapLimit } from "./http";
 import { normalizeHost, visibleText, wordCount } from "./text";
 import type {
+  AiBotFetch,
   AnalysisContext,
   AnalysisMode,
   FeedInfo,
@@ -253,6 +254,28 @@ async function checkLinks(pages: PageData[], crawled: Set<string>, deadline: num
   return results.filter((r): r is LinkStatus => r !== null);
 }
 
+/** User-agents oficiais dos robôs de IA */
+const AI_BOT_UAS: [string, string][] = [
+  ["GPTBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)"],
+  ["OAI-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)"],
+  ["ClaudeBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"],
+  ["PerplexityBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)"],
+];
+
+async function testAiBots(url: string): Promise<AiBotFetch[]> {
+  return Promise.all(
+    AI_BOT_UAS.map(async ([bot, ua]) => {
+      try {
+        const res = await httpRequest(url, { timeoutMs: 10000, userAgent: ua });
+        const html = await res.text();
+        return { bot, status: res.status, wordCount: wordCount(visibleText(cheerio.load(html))) };
+      } catch (err) {
+        return { bot, status: 0, wordCount: 0, error: errorMessage(err) };
+      }
+    }),
+  );
+}
+
 // ---------- Coleta principal ----------
 
 export async function collect(input: string, mode: AnalysisMode = "full"): Promise<AnalysisContext> {
@@ -314,18 +337,20 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
     return {
       httpsError,
       llmsTxt,
+      aiBotFetch: [],
       mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $,
       responseTimeMs, redirectChain, robotsTxt, sitemap, pages: [home], variants: [], notFound: null, tls: null, linkStatuses: [], feed: null,
     };
   }
 
-  const [robotsTxt, variants, notFound, tlsInfo, feed, llmsTxt] = await Promise.all([
+  const [robotsTxt, variants, notFound, tlsInfo, feed, llmsTxt, aiBotFetch] = await Promise.all([
     robotsPromise,
     checkVariants(finalUrl.hostname, finalUrl.pathname),
     probeNotFound(finalUrl.origin),
     finalUrl.protocol === "https:" ? getTls(finalUrl.hostname) : Promise.resolve(null),
     readFeed($, finalUrl.toString()),
     llmsPromise,
+    testAiBots(finalUrl.toString()),
   ]);
   const sitemap = await discoverSitemap(finalUrl.origin, robotsTxt, deadline);
 
@@ -382,6 +407,7 @@ export async function collect(input: string, mode: AnalysisMode = "full"): Promi
   return {
     httpsError,
     llmsTxt,
+    aiBotFetch,
     mode, inputUrl: input, finalUrl: finalUrl.toString(), url: finalUrl, status: res.status, headers, html, $, responseTimeMs,
     redirectChain, robotsTxt, sitemap, pages, variants, notFound, tls: tlsInfo, linkStatuses, feed,
   };

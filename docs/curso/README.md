@@ -46,6 +46,7 @@ Mapa de cada aula do curso para o que o sistema faz automaticamente. Os resumos 
 | **SERP Domination** | SERP Domination com sites | `presenca.ts` |
 | | SERP Domination com Perfis Sociais | `presenca.ts` |
 | **Relatórios e KPI's** | Relatório de SEO | Baixar PDF, exportações CSV, aba Histórico |
+| **Base 2026** | Atualização SEO + GEO | [07-base-seo-geo-2026.md](07-base-seo-geo-2026.md): performance, schema completo, GEO, SEO local, teste com robôs de IA e Checklist antes de publicar |
 
 ## Próximos passos (precisam de API/conta)
 

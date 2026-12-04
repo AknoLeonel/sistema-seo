@@ -64,16 +64,16 @@ export const onPage: Analyzer = {
     if (!desc) {
       checks.push({
         id: "description", title: "Meta description da home", status: "fail", weight: 2, message: "Meta description ausente.",
-        recommendation: "Escreva um resumo persuasivo (70–160 caracteres) com palavra-chave e chamada para ação. Ela influencia a taxa de clique (CTR).",
+        recommendation: "Escreva um resumo persuasivo (70–155 caracteres) com benefício, com palavra-chave e chamada para ação. Ela influencia a taxa de clique (CTR).",
       });
     } else {
       const len = desc.length;
       const hasCta = /(confira|saiba|conheça|peça|solicite|agende|ligue|fale|compre|aproveite|descubra|acesse|veja|garanta|entre em contato|orçamento)/i.test(desc);
       checks.push({
         id: "description", title: "Meta description da home",
-        status: len >= 70 && len <= 160 ? "pass" : "warning", weight: 2,
+        status: len >= 70 && len <= 155 ? "pass" : "warning", weight: 2,
         message: `"${desc}" (${len} caracteres).`,
-        recommendation: len < 70 ? "Descrição curta: use até 160 caracteres." : len > 160 ? "Descrição longa: o Google corta após ~160 caracteres." : undefined,
+        recommendation: len < 70 ? "Descrição curta: use de 70 a 155 caracteres com benefício + chamada para ação." : len > 155 ? "Descrição longa: o limite é ~155 caracteres; o restante é cortado no Google." : undefined,
       });
       checks.push({
         id: "description-cta", title: "Chamada para ação na descrição", status: hasCta ? "pass" : "warning",

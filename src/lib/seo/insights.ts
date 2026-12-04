@@ -1,6 +1,6 @@
 import { isBrokenLink } from "./http";
 import { findSocialProfiles } from "./analyzers/presenca";
-import { detectTools, UF } from "./detect";
+import { detectCity, detectTools } from "./detect";
 import { tokenize, topBigrams, topTerms, visibleText } from "./text";
 import type { ActionItem, AnalysisContext, CategoryResult, Insights, KeywordStat } from "./types";
 
@@ -36,8 +36,8 @@ function businessInfo(ctx: AnalysisContext): Insights["business"] {
 
   const text = visibleText($);
   if (!city) {
-    const m = text.match(new RegExp(`([A-ZÀ-Ú][a-zà-ú]+(?:\\s(?:de|do|da|dos|das)?\\s?[A-ZÀ-Ú][a-zà-ú]+){0,3})\\s*[-/–,]\\s*(${UF})\\b`));
-    if (m) city = `${m[1]} - ${m[2]}`;
+    const c = detectCity($, text);
+    if (c) city = c.uf ? `${c.city} - ${c.uf}` : c.city;
   }
 
   const phones = new Set<string>();
@@ -163,10 +163,10 @@ export function buildInsights(ctx: AnalysisContext, categories: CategoryResult[]
     pages: ctx.pages.map(({ links, ...p }) => p),
     serp: {
       title: title.length > 60 ? `${title.slice(0, 57)}...` : title || ctx.url.hostname,
-      description: description.length > 160 ? `${description.slice(0, 157)}...` : description || "(sem meta description — o Google escolherá um trecho da página)",
+      description: description.length > 155 ? `${description.slice(0, 152)}...` : description || "(sem meta description — o Google escolherá um trecho da página)",
       url: ctx.finalUrl,
       titleCut: title.length > 60,
-      descriptionCut: description.length > 160,
+      descriptionCut: description.length > 155,
     },
     swot: swot(ctx, categories, business),
     actionPlan: actionPlan(categories),
@@ -178,6 +178,7 @@ export function buildInsights(ctx: AnalysisContext, categories: CategoryResult[]
       { label: "Tempo de resposta da home", value: `${ctx.responseTimeMs} ms`, hint: "Meta: abaixo de 800 ms" },
       { label: "Links quebrados", value: String(broken.length), hint: "Meta: 0" },
       { label: "Perfis sociais linkados", value: String(business.socialProfiles.length), hint: "Meta: 4+" },
+      { label: "Visibilidade em IA", value: `${categories.find((c) => c.id === "ia")?.score ?? "—"}/100`, hint: "Meta: acima de 80" },
       { label: "Ferramentas de medição", value: business.tools.filter((t) => ["analytics", "tag-manager", "ads", "verificacao"].includes(t.category)).length + "" },
     ],
     brokenLinks: broken,

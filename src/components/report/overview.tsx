@@ -1,9 +1,10 @@
 "use client";
 
 import type { CheckStatus, Report } from "@/lib/seo/types";
+import { PrepublishChecklist } from "./prepublish-checklist";
 import { Bar, Card, Gauge, STATUS_STYLE, scoreColor } from "../ui";
 
-export const MODULE_ORDER = ["Setup", "Onpage", "Conteúdo", "Offpage", "SEO para IA", "Gestão de Tráfego"];
+export const MODULE_ORDER = ["Setup", "Onpage", "Conteúdo", "Offpage", "SEO para IA", "SEO Local", "Gestão de Tráfego"];
 
 export function moduleScores(report: Report) {
   return MODULE_ORDER.map((m) => {
@@ -54,7 +55,7 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
       </div>
 
       {/* Notas por módulo do curso */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {moduleScores(report).map((m) => (
           <div key={m.module} className={`rounded-2xl p-4 shadow-sm ${scoreColor(m.score).bg}`}>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-navy/50">Módulo</div>
@@ -114,11 +115,13 @@ export function Overview({ report, goTo }: { report: Report; goTo: (tab: string,
           </div>
           <ul className="mt-3 space-y-1 text-sm">
             {ins.serp.titleCut && <li className="text-amber-700">⚠ O título será cortado (mais de 60 caracteres).</li>}
-            {ins.serp.descriptionCut && <li className="text-amber-700">⚠ A descrição será cortada (mais de 160 caracteres).</li>}
+            {ins.serp.descriptionCut && <li className="text-amber-700">⚠ A descrição será cortada (mais de 155 caracteres).</li>}
             {!ins.serp.titleCut && !ins.serp.descriptionCut && <li className="text-emerald-700">✓ Título e descrição cabem no resultado.</li>}
           </ul>
         </Card>
       </div>
+
+      <PrepublishChecklist report={report} />
 
       {top.length > 0 && (
         <Card title="Prioridades: corrija primeiro" subtitle="Problemas de maior impacto encontrados" className="border-2 border-pink" action={<button onClick={() => goTo("plano")} className="text-sm text-pink hover:underline">Ver plano completo →</button>}>

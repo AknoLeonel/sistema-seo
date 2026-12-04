@@ -1,3 +1,4 @@
+import { visibleText } from "../text";
 import type { Analyzer, Check } from "../types";
 import { BUSINESS_TYPES, collectTypes } from "./dados-estruturados";
 
@@ -92,6 +93,26 @@ export const ia: Analyzer = {
       recommendation: "Decisão de negócio: liberar ajuda a marca a ser 'conhecida' pelos modelos; bloquear protege o conteúdo. Não afeta o Google tradicional.",
     });
 
+    // 1b. Acesso real com o user-agent dos robôs (Cloudflare/CDN/firewall podem bloquear mesmo com robots.txt liberado)
+    if (ctx.aiBotFetch.length) {
+      const normal = ctx.pages[0]?.wordCount ?? 0;
+      const blockedFetch = ctx.aiBotFetch.filter(
+        (b) => b.status === 0 || b.status === 401 || b.status === 403 || b.status === 429 || b.status >= 500 || (normal >= 100 && b.wordCount < normal * 0.3),
+      );
+      const searchBlocked = blockedFetch.filter((b) => b.bot === "OAI-SearchBot" || b.bot === "PerplexityBot");
+      checks.push({
+        id: "ai-bot-access", title: "Teste real com robôs de IA (Cloudflare/CDN)",
+        status: searchBlocked.length ? "fail" : blockedFetch.length ? "warning" : "pass", weight: 3,
+        message: blockedFetch.length
+          ? `O servidor bloqueou ou devolveu página vazia para: ${blockedFetch.map((b) => b.bot).join(", ")}.`
+          : "O site respondeu normalmente para GPTBot, OAI-SearchBot, ClaudeBot e PerplexityBot.",
+        details: ctx.aiBotFetch.map((b) => `${b.bot}: ${b.status || b.error} · ${b.wordCount} palavras (navegador: ${normal})`),
+        recommendation: blockedFetch.length
+          ? "Libere esses robôs no firewall/Cloudflare (Security → Bots → desativar 'Block AI bots' para os robôs de busca). Bloqueados, eles não leem nem citam o site."
+          : undefined,
+      });
+    }
+
     // 2. llms.txt
     checks.push({
       id: "llms-txt", title: "Arquivo llms.txt", status: ctx.llmsTxt ? "pass" : "warning",
@@ -176,8 +197,43 @@ export const ia: Analyzer = {
         : "O ChatGPT Search e o Copilot usam o índice do Bing. Cadastre o site em bing.com/webmasters (dá para importar direto do Search Console) e envie o sitemap.",
     });
 
+    // 8a. Resposta direta logo após cada pergunta (blocos autossuficientes)
+    const qHeads = $("h2, h3").filter((_, el) => $(el).text().trim().endsWith("?")).toArray();
+    if (qHeads.length) {
+      let direct = 0;
+      const weak: string[] = [];
+      for (const h of qHeads) {
+        const answer = $(h).nextAll("p, div, ul, ol").first().text().replace(/\s+/g, " ").trim();
+        const first = answer.split(/(?<=[.!?])\s/)[0] || "";
+        const words = first.split(" ").filter(Boolean).length;
+        if (words >= 5 && words <= 40) direct++;
+        else weak.push($(h).text().trim());
+      }
+      const ratio = direct / qHeads.length;
+      checks.push({
+        id: "ai-direct-answers", title: "Respostas diretas após as perguntas",
+        status: ratio >= 0.7 ? "pass" : ratio >= 0.4 ? "warning" : "fail", weight: 2,
+        message: `${direct} de ${qHeads.length} perguntas têm resposta direta logo na primeira frase.`,
+        details: weak.slice(0, 10).map((q) => `sem resposta direta — ${q}`),
+        recommendation: ratio >= 0.7 ? undefined : "Depois de cada subtítulo em forma de pergunta, a primeira frase já deve ser a resposta (até ~30 palavras). Depois vem o detalhe. É o formato que as IAs citam.",
+      });
+    }
+
+    // 8b. Fatos concretos: preços, prazos, números, tabelas
+    const text = visibleText($);
+    const prices = (text.match(/R\$\s?\d/g) || []).length;
+    const facts = (text.match(/\d+\s?(dias?|horas?|h\b|minutos?|anos?|meses|km|%|m²|clientes|unidades)/gi) || []).length;
+    const tables = $("table").filter((_, el) => $(el).find("tr").length >= 2).length;
+    checks.push({
+      id: "ai-facts", title: "Fatos específicos (preços, prazos, números)",
+      status: prices + facts >= 5 || tables ? "pass" : "warning",
+      message: `${prices} preço(s) em R$, ${facts} número(s) com unidade (prazos, anos, %) e ${tables} tabela(s) em HTML.`,
+      recommendation: prices + facts >= 5 || tables ? undefined : "IAs preferem citar fatos verificáveis: preços, prazos, bairros atendidos, anos de mercado. Use tabelas em HTML para comparar planos/serviços.",
+    });
+
     // 8. Datas de atualização visíveis para as IAs
-    const dated = $('meta[property="article:modified_time"], meta[property="article:published_time"], time[datetime]').length > 0 || /"date(Modified|Published)"/.test(ld);
+    const visibleDate = /(atualizad[oa] em|última atualização|publicad[oa] em)\s*:?\s*\d/i.test(visibleText($));
+    const dated = visibleDate || $('meta[property="article:modified_time"], meta[property="article:published_time"], time[datetime]').length > 0 || /"date(Modified|Published)"/.test(ld);
     checks.push({
       id: "ai-dates", title: "Datas de publicação/atualização", status: dated ? "pass" : "info",
       message: dated ? "A página informa datas de publicação/atualização." : "Nenhuma data de publicação/atualização marcada.",

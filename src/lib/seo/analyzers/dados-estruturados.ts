@@ -67,13 +67,86 @@ export const dadosEstruturados: Analyzer = {
       recommendation: hasBusiness ? undefined : "Essencial para SEO local e para o painel de conhecimento da marca no Google.",
     });
 
-    const hasBreadcrumb = types.has("BreadcrumbList");
-    const hasFaq = types.has("FAQPage");
+    // Campos do schema da empresa (padrão 2026: nome, logo, endereço, telefone, horário, sameAs)
+    const nodes: Record<string, unknown>[] = [];
+    const walk = (n: unknown): void => {
+      if (Array.isArray(n)) return n.forEach(walk);
+      if (n && typeof n === "object") {
+        nodes.push(n as Record<string, unknown>);
+        Object.values(n).forEach(walk);
+      }
+    };
+    scripts.forEach((el) => {
+      try {
+        walk(JSON.parse($(el).text()));
+      } catch {}
+    });
+    const typeOf = (o: Record<string, unknown>) => [o["@type"]].flat().map(String);
+    const biz = nodes.find((o) => typeOf(o).some((t) => BUSINESS_TYPES.test(t)));
+    if (biz) {
+      const fields: [string, boolean][] = [
+        ["nome", !!biz.name],
+        ["logo/imagem", !!(biz.logo || biz.image)],
+        ["endereço", !!biz.address],
+        ["telefone", !!biz.telephone],
+        ["horário", !!(biz.openingHours || biz.openingHoursSpecification)],
+        ["perfis (sameAs)", !!biz.sameAs],
+      ];
+      const ok = fields.filter(([, v]) => v).length;
+      checks.push({
+        id: "schema-business-fields", title: "Schema da empresa completo",
+        status: ok >= 6 ? "pass" : ok >= 4 ? "warning" : "fail", weight: 2,
+        message: `${ok} de 6 campos preenchidos.`,
+        details: fields.map(([n, v]) => `${v ? "✓" : "✗"} ${n}`),
+        recommendation: ok >= 6 ? undefined : "Preencha nome, logo, endereço, telefone, horário de funcionamento e sameAs (perfis oficiais), idênticos ao Google Perfil da Empresa.",
+      });
+
+      // Telefone do schema igual ao da página (NAP)
+      const digits = (s: string) => s.replace(/\D/g, "").slice(-8);
+      const schemaPhone = typeof biz.telephone === "string" ? digits(biz.telephone) : "";
+      const pagePhones = $('a[href^="tel:"]').map((_, el) => digits($(el).attr("href") || "")).get().filter(Boolean);
+      if (schemaPhone && pagePhones.length) {
+        const same = pagePhones.includes(schemaPhone);
+        checks.push({
+          id: "schema-nap", title: "Telefone igual no site e no schema", status: same ? "pass" : "warning",
+          message: same ? "O telefone do schema é o mesmo exibido no site." : "O telefone do schema é diferente do telefone clicável do site.",
+          recommendation: same ? undefined : "Nome, endereço e telefone (NAP) precisam ser idênticos no site, no schema e no Google Perfil da Empresa.",
+        });
+      }
+    }
+
     checks.push({
-      id: "schema-extras",
-      title: "Schemas complementares",
-      status: "info",
-      message: `Breadcrumb: ${hasBreadcrumb ? "sim" : "não"} · FAQ: ${hasFaq ? "sim" : "não"} · WebSite: ${types.has("WebSite") ? "sim" : "não"}`,
+      id: "schema-website", title: "Schema WebSite", status: types.has("WebSite") ? "pass" : "warning",
+      message: types.has("WebSite") ? "Schema WebSite presente." : "Schema WebSite ausente.",
+      recommendation: types.has("WebSite") ? undefined : "Adicione o schema WebSite (nome do site e URL). Faz parte do padrão mínimo junto com Organization/LocalBusiness e BreadcrumbList.",
+    });
+
+    // FAQ visível + FAQPage
+    const questions = $("h2, h3, h4, summary, dt").filter((_, el) => $(el).text().trim().endsWith("?")).length;
+    const hasFaq = types.has("FAQPage");
+    if (questions >= 3 || hasFaq) {
+      checks.push({
+        id: "schema-faq", title: "FAQ com schema FAQPage", status: hasFaq ? "pass" : "warning",
+        message: hasFaq ? "Schema FAQPage presente." : `${questions} perguntas na página, mas sem schema FAQPage.`,
+        recommendation: hasFaq ? undefined : "Marque as perguntas e respostas com o schema FAQPage: ajuda Google e IAs a extrair as respostas.",
+      });
+    }
+
+    // Preços em reais
+    const offers = nodes.filter((o) => o.price !== undefined || typeOf(o).includes("Offer"));
+    if (offers.length) {
+      const wrong = offers.filter((o) => String(o.priceCurrency || "").toUpperCase() !== "BRL");
+      checks.push({
+        id: "schema-offer", title: "Preços no schema (Offer)", status: wrong.length ? "warning" : "pass",
+        message: wrong.length ? `${wrong.length} oferta(s) sem priceCurrency "BRL".` : `${offers.length} oferta(s) com preço em BRL.`,
+        recommendation: wrong.length ? 'Informe "priceCurrency": "BRL" e o preço em todas as ofertas (Product/Service).' : undefined,
+      });
+    }
+
+    checks.push({
+      id: "schema-extras", title: "Schemas complementares", status: "info",
+      message: `Breadcrumb: ${types.has("BreadcrumbList") ? "sim" : "não"} · FAQ: ${hasFaq ? "sim" : "não"} · Article: ${types.has("Article") || types.has("BlogPosting") ? "sim" : "não"} · Service/Product: ${types.has("Service") || types.has("Product") ? "sim" : "não"}`,
+      recommendation: "Conforme a página: Service, Product/Offer (BRL), FAQPage, Event, Article com autor.",
     });
 
     return checks;

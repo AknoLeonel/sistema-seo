@@ -55,13 +55,14 @@ async function assertPublic(url: string) {
  */
 export async function httpRequest(
   url: string,
-  opts: { redirect?: RequestRedirect; timeoutMs?: number; method?: string } = {},
+  opts: { redirect?: RequestRedirect; timeoutMs?: number; method?: string; userAgent?: string } = {},
 ): Promise<Response> {
   const signal = AbortSignal.timeout(opts.timeoutMs ?? 12000);
   let current = url;
   for (let hop = 0; hop <= 8; hop++) {
     await assertPublic(current);
-    const res = await fetch(current, { method: opts.method ?? "GET", redirect: "manual", headers: BASE_HEADERS, signal, cache: "no-store" });
+    const headers = opts.userAgent ? { ...BASE_HEADERS, "User-Agent": opts.userAgent } : BASE_HEADERS;
+    const res = await fetch(current, { method: opts.method ?? "GET", redirect: "manual", headers, signal, cache: "no-store" });
     const location = res.headers.get("location");
     if (opts.redirect !== "manual" && res.status >= 300 && res.status < 400 && location) {
       res.body?.cancel().catch(() => {});

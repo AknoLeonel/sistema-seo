@@ -19,7 +19,8 @@ const KPI_GUIDE = [
   { name: "Conversões orgânicas (leads)", tool: "GA4 + eventos (WhatsApp, formulário, ligação)", desc: "Quantos contatos vêm do orgânico. Configure eventos no GTM." },
   { name: "Páginas indexadas", tool: "Search Console > Páginas", desc: "Quantas páginas o Google tem no índice." },
   { name: "Domínios de referência (backlinks)", tool: "Search Console > Links / Ahrefs", desc: "Quantos sites diferentes linkam para você." },
-  { name: "Core Web Vitals", tool: "PageSpeed / Search Console", desc: "LCP < 2,5s · INP < 200ms · CLS < 0,1." },
+  { name: "Core Web Vitals (celular)", tool: "PageSpeed / Search Console", desc: "LCP ≤ 2,5s · INP ≤ 200ms (substituiu o FID em 2024) · CLS ≤ 0,1." },
+  { name: "Presença em IA", tool: "Search Console (AI Overviews / AI Mode) + teste no ChatGPT, Gemini e Perplexity", desc: "Se a marca é citada nas respostas de IA para as principais perguntas do público." },
   { name: "Nota de saúde SEO", tool: "Sistema SEO (este relatório)", desc: "Acompanhe a evolução a cada mês na aba Histórico." },
 ];
 
